@@ -1,73 +1,81 @@
 import logging
-from typing import List
-from uuid import UUID
+from typing import List, Annotated
+#from uuid import UUID
 
-from fastapi import Depends, APIRouter, HTTPException
+from fastapi import Depends, APIRouter, HTTPException, status
+from sqlalchemy.orm import Session
+from sqlalchemy import select
 
-from src.dependencies import get_account_storage
-from src.models.account import Account, AccountOptional
-from src.services.account_storage import AccountStorage
+from src.database import DbSession
+from src.article.schemas import ArticleResponse
+from src.auth.schemas import UserResponse, UserCreate
+from src.database import get_db, Base, engine
+from src.auth import models
+from src.auth import service
+
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
-@router.get("/accounts", response_model=List[Account],
-            description="Gets list of accounts",
-            tags=["Crud operations with accounts"])
-def get_accounts(service: AccountStorage = Depends(get_account_storage)):
-    accounts = service.get_accounts()
-    if not accounts:
-        logger.error(f"No accounts found for service {service}")
-        raise HTTPException(status_code=404, detail="There are no accounts")
-    return accounts
+@router.post("/api/users",
+            response_model = UserResponse,
+            status_code = status.HTTP_201_CREATED,
+            description="Create user",
+)
+def create_user(user: UserCreate,db: DbSession):
+    name_query = db.execute(
+        select(models.UserEntity).where(models.UserEntity.username == user.username)
+    )
+    existing_name = name_query.scalars().first()
 
-@router.get("/accounts/{account_id}",
-            response_model=Account,
-            description="Gets account by id",
-            tags=["Crud operations with accounts"])
-def get_account(account_id: UUID, service: AccountStorage = Depends(get_account_storage)):
-    account = service.get_account(account_id)
-    if not account:
-        logger.error(f"User with id {account_id} not found")
-        raise HTTPException(status_code=404, detail="Account not found")
-    return account
+    if existing_name:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Username already taken",
+        )
 
-@router.put("/accounts/{account_id}",
-            response_model=Account,
-            description="Changes any field in account",
-            tags=["Crud operations with accounts"])
-def update_account(acc: Account,
-                   account_id: UUID,
-                   service: AccountStorage = Depends(get_account_storage)):
+    email_query = db.execute(
+        select(models.UserEntity).where(models.UserEntity.email == user.email)
+    )
+    existing_email = email_query.scalars().first()
 
-    account = service.get_account(account_id)
-    if not account:
-        logger.error(f"User with id {account_id} not found")
-        raise HTTPException(status_code=404, detail="Account not found")
-    return service.update_account(account_id, acc)
+    if existing_email:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Only one email per account",
+        )
 
-@router.delete("/accounts/{account_id}",
-            response_model=bool,
-            description="Deletes account from database",
-            tags=["Crud operations with accounts"])
-def delete_account(account_id: UUID, service: AccountStorage = Depends(get_account_storage)):
-    account = service.get_account(account_id)
-    if not account:
-        logger.error(f"User with id {account_id} not found")
-        raise HTTPException(status_code=404, detail="Account not found")
-    return service.delete_account(account_id)
+    new_user = service.create_user(user)
 
-@router.patch("/accounts/{account_id}/role",
-            response_model=Account,
-            description="Changes role on account",
-            tags=["Crud operations with accounts"])
-def update_role(acc: AccountOptional,
-                account_id: UUID,
-                service: AccountStorage = Depends(get_account_storage)):
+    db.add(new_user)
+    db.commit()
+    db.refresh(new_user)
 
-    account = service.get_account(account_id)
-    if not account:
-        logger.error(f"User with id {account_id} not found")
-        raise HTTPException(status_code=404, detail="Account not found")
-    return service.update_account(account_id, acc)
+
+@router.get("/api/users/{user_id}",
+            response_model=UserResponse,
+)
+def get_user(user_id: int, db: DbSession):
+    result = db.execute(select(models.UserEntity).where(models.UserEntity.id == user_id),
+    )
+    user = result.scalars().first()
+
+    if user:
+        return user
+
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+
+
+@router.get("/api/users/{user_id}/posts",
+            response_model=list[ArticleResponse],
+)
+def get_user(user_id: int, db: Annotated[Session, Depends(get_db)]):
+    result = db.execute(select(models.UserEntity).where(models.UserEntity.id == user_id),
+    )
+    user = result.scalars().first()
+
+    if user:
+        return user
+
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
