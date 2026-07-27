@@ -1,14 +1,30 @@
-from fastapi import FastAPI, Request, HTTPException
+from typing_extensions import Annotated
+
+from fastapi import FastAPI, Request, HTTPException, Depends, status
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
-
+from fastapi.exception_handlers import (
+    http_exception_handler,
+    request_validation_exception_handler,
+)
+from sqlalchemy.orm import Session
+from sqlalchemy import select
 from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from src.auth import models as user_models
+from src.article import models as article_models
+from database import get_db, Base, engine
+from src.article.schemas import ArticleCreate, ArticleResponse
+
+
+Base.metadata.create_all(bind=engine)
 
 app = FastAPI()
 
 app.mount("/static", StaticFiles(directory = "../static"), name="static")
+
+app.mount("/media", StaticFiles(directory="../media"), name = "media")
 
 templates = Jinja2Templates(directory = "../templates")
 

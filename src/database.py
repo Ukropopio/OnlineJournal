@@ -1,5 +1,13 @@
+from typing import Annotated
+
+from fastapi import Depends
 from sqlalchemy import create_engine
-from sqlalchemy.orm import DeclarativeBase, sessionmaker
+from sqlalchemy.orm import DeclarativeBase, sessionmaker, Session
+
+
+# Define Base class for ORM models
+class Base(DeclarativeBase):
+    pass
 
 DATABASE_URL = "sqlite:///./journal.db"
 
@@ -16,3 +24,5 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 def get_db():
     with SessionLocal() as db:
         yield db
+
+DbSession = Annotated[Session, Depends(get_db)]

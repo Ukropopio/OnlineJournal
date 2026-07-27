@@ -1,13 +1,18 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
 from datetime import datetime, timezone, UTC
 from enum import unique
 from uuid import uuid4
 
-from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy import DateTime, ForeignKey, Integer, String, Text,Column
 from sqlalchemy.orm import Mapped, mapped_column, relationship, DeclarativeBase
 
 from src.database import Base
-from src.auth.models import UserEntity
+
+if TYPE_CHECKING:
+    from src.auth.models import UserEntity
+
 
 class ArticleEntity(Base):
     __tablename__ = "articles"
@@ -39,4 +44,4 @@ class ArticleEntity(Base):
         default=0,
         server_default="0",
     )
-    author: Mapped[UserEntity] = relationship(back_populates="posts")
+    author: Mapped["UserEntity"] = relationship(back_populates="posts")

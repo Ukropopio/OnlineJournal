@@ -5,9 +5,12 @@ from uuid import uuid4
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy import DateTime, ForeignKey, Integer, String, Text,Column
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+from typing_extensions import TYPE_CHECKING
 
 from src.database import Base
-from src.article.models import ArticleEntity
+
+if TYPE_CHECKING:
+    from src.article.models import UserEntity
 
 
 class UserEntity(Base):
@@ -39,7 +42,7 @@ class UserEntity(Base):
         nullable=True,
         default=None,
     )
-    posts: Mapped[list[ArticleEntity]] = relationship(back_populates="author")
+    posts: Mapped[list["ArticleEntity"]] = relationship(back_populates="author")
 
 
     @property
