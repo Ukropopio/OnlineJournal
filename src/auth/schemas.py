@@ -9,24 +9,18 @@ from typing_extensions import Annotated
 class UserBase(BaseModel):
     username: str
     email: EmailStr
-    #locked: bool
 
     model_config = ConfigDict(from_attributes = True)
 
 
 class UserCreate(UserBase):
-    password: str
+    pass
 
 
 class UserResponse(UserBase):
     id: Annotated[UUID, Field(default_factory=uuid4)]
     image_file: str | None
     image_path: str
-
-
-    """@property
-    def full_name(self) -> str:
-        return f"{self.name} {self.surname}"""
 
     model_config = ConfigDict(from_attributes=True)
 
