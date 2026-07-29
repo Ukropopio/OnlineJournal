@@ -8,14 +8,12 @@ from typing_extensions import TYPE_CHECKING
 from src.database import Base
 
 if TYPE_CHECKING:
-    from src.article.models import ArticleEntity
+    from src.article.models import Article
 
 
-class UserEntity(Base):
+class User(Base):
     __tablename__ = "users"
-    #__table_args__ = {"schema": "Authorization"}
 
-    #account_id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4, unique=True, nullable=False)
     id: Mapped[int] = mapped_column(
         Integer,
         primary_key=True,
@@ -32,18 +30,18 @@ class UserEntity(Base):
         nullable=False,
     )
 
-    image: Mapped[str | None] = mapped_column(
+    image_file: Mapped[str | None] = mapped_column(
         String(200),
         nullable=True,
         default=None,
     )
-    posts: Mapped[list["ArticleEntity"]] = relationship(back_populates="author")
+    posts: Mapped[list["Article"]] = relationship(back_populates="author")
 
 
     @property
     def image_path(self) -> str:
-        if self.image:
-            return f"/media/profile_pics/{self.image}"
+        if self.image_file:
+            return f"/media/profile_pics/{self.image_file}"
         return "/static/profile_pics/default.jpg"
 
 

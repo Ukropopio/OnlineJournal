@@ -18,10 +18,10 @@ class ArticleBase(BaseModel):
 
 class ArticleCreate(ArticleBase):
     user_id: int
-    ...
+
 
 class ArticleResponse(ArticleBase):
-    id: Annotated[UUID, Field(default_factory=uuid4)]
+    id: int
     user_id: str
     posted_at: datetime
     author: UserResponse

@@ -18,9 +18,9 @@ class UserCreate(UserBase):
 
 
 class UserResponse(UserBase):
-    id: Annotated[UUID, Field(default_factory=uuid4)]
+    id: int
     image_file: str | None
     image_path: str
 
-    model_config = ConfigDict(from_attributes=True)
+
 

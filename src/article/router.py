@@ -5,7 +5,7 @@ from sqlalchemy import select
 from fastapi import Depends, APIRouter, HTTPException, status
 
 from src.article.schemas import ArticleResponse, ArticleCreate
-from src.auth.models import UserEntity
+from src.auth.models import User
 from src.database import DbSession
 from src.article import service
 
@@ -23,8 +23,8 @@ router = APIRouter(
             description="Create article",
 )
 def create_article(article: ArticleCreate, db_session: DbSession):
-    result = db_session.execute(select(UserEntity).where(
-        UserEntity.id == article.user_id),
+    result = db_session.execute(select(User).where(
+        User.id == article.user_id),
     )
     user = result.scalars().first()
     if not user:
