@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field, EmailStr, field_validator, ConfigDict
 from src.auth.schemas import UserResponse
 
 
+
 class ArticleBase(BaseModel):
     title: Annotated[str, Field(min_length=1, max_length=100)]
     content: Annotated[str, Field(min_length=1, max_length=500)]

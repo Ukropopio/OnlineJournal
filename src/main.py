@@ -12,10 +12,11 @@ from sqlalchemy.orm import Session
 from sqlalchemy import select
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from src.auth import models as user_models
-from src.article import models as article_models
-from database import get_db, Base, engine
+from src.database import get_db, Base, engine
 from src.article.schemas import ArticleCreate, ArticleResponse
+from src.auth.router import router as user_router
+from src.article.router import router as article_router
+
 
 
 Base.metadata.create_all(bind=engine)
@@ -24,11 +25,11 @@ app = FastAPI()
 
 app.mount("/static", StaticFiles(directory = "../static"), name="static")
 
-app.mount("/media", StaticFiles(directory="../media"), name = "media")
+#app.mount("/media", StaticFiles(directory="../media"), name = "media")
 
 templates = Jinja2Templates(directory = "../templates")
 
-@app.get("/", include_in_schema = False, name = "home")
+@app.get("/", include_in_schema = True, name = "home")
 def home(request: Request):
     return templates.TemplateResponse(request,"home.html")
 
@@ -75,3 +76,7 @@ async def validation_exception_handler(
         },
         status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
     )
+
+
+app.include_router(article_router)
+app.include_router(user_router)

@@ -9,12 +9,11 @@ from sqlalchemy.orm import DeclarativeBase, sessionmaker, Session
 class Base(DeclarativeBase):
     pass
 
-DATABASE_URL = "sqlite:///./journal.db"
+DATABASE_URL = "sqlite:///./blog.db"
 
 # Create synchronous database engine
 engine = create_engine(DATABASE_URL,
-                       echo=True,
-                       connect_args= False,
+                       connect_args={"check_same_thread": False},
                        )
 
 # Create session factory

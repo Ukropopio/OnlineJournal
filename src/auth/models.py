@@ -1,8 +1,6 @@
 from datetime import datetime, timezone, UTC
-from enum import unique
-from uuid import uuid4
 
-from sqlalchemy.dialects.postgresql import UUID
+
 from sqlalchemy import DateTime, ForeignKey, Integer, String, Text,Column
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from typing_extensions import TYPE_CHECKING
@@ -10,12 +8,12 @@ from typing_extensions import TYPE_CHECKING
 from src.database import Base
 
 if TYPE_CHECKING:
-    from src.article.models import UserEntity
+    from src.article.models import ArticleEntity
 
 
 class UserEntity(Base):
     __tablename__ = "users"
-    __table_args__ = {"schema": "Authorization"}
+    #__table_args__ = {"schema": "Authorization"}
 
     #account_id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4, unique=True, nullable=False)
     id: Mapped[int] = mapped_column(
@@ -33,10 +31,7 @@ class UserEntity(Base):
         unique=True,
         nullable=False,
     )
-    password_hash: Mapped[str] = mapped_column(
-        String(100),
-        nullable=False,
-    )
+
     image: Mapped[str | None] = mapped_column(
         String(200),
         nullable=True,
