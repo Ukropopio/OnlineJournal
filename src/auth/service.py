@@ -6,8 +6,8 @@ from sqlalchemy import select
 from fastapi import HTTPException, status
 
 from src.auth.schemas import UserCreate
-from src.article.models import ArticleEntity
-from src.auth.models import UserEntity
+from src.article.models import Article
+from src.auth.models import User
 
 NameTakenException = HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -19,9 +19,9 @@ EmailTakenException = HTTPException(
         )
 
 
-def create_user(user:UserCreate, db:Session) -> UserEntity:
+def create_user(user:UserCreate, db:Session) -> User:
     name_query = db.execute(
-        select(UserEntity).where(UserEntity.username == user.username)
+        select(User).where(User.username == user.username)
     )
     existing_name = name_query.scalars().first()
 
@@ -29,14 +29,14 @@ def create_user(user:UserCreate, db:Session) -> UserEntity:
         raise NameTakenException
 
     email_query = db.execute(
-        select(UserEntity).where(UserEntity.email == user.email)
+        select(User).where(User.email == user.email)
     )
     existing_email = email_query.scalars().first()
 
     if existing_email:
         raise EmailTakenException
 
-    new_user = UserEntity(
+    new_user = User(
         username=user.username,
         email=user.email,
     )
@@ -61,24 +61,24 @@ def get_user(id, db, func):
 """
 
 
-def get_user(user_id: int, db: Session) -> UserEntity:
-    result = db.execute(select(UserEntity).where(
-        UserEntity.id == user_id),
+def get_user(user_id: int, db: Session) -> User:
+    result = db.execute(select(User).where(
+        User.id == user_id),
     )
     user = result.scalars().first()
     return user
 
 
-def get_users(db: Session) -> Sequence[UserEntity]:
-    result = db.execute(select(UserEntity))
+def get_users(db: Session) -> Sequence[User]:
+    result = db.execute(select(User))
 
     users = result.scalars().all()
     return users
 
 
-def get_user_posts(user_id: int, db: Session)-> Sequence[ArticleEntity]:
-    result = db.execute(select(ArticleEntity).where(
-        ArticleEntity.user_id == user_id),
+def get_user_posts(user_id: int, db: Session)-> Sequence[Article]:
+    result = db.execute(select(Article).where(
+        Article.user_id == user_id),
     )
     posts = result.scalars().all()
 

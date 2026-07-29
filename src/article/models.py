@@ -11,10 +11,10 @@ from src.database import Base
 
 
 if TYPE_CHECKING:
-    from src.auth.models import UserEntity
+    from src.auth.models import User
 
 
-class ArticleEntity(Base):
+class Article(Base):
     __tablename__ = "articles"
 
     id: Mapped[int] = mapped_column(
@@ -44,4 +44,4 @@ class ArticleEntity(Base):
         default=0,
         server_default="0",
     )
-    author: Mapped["UserEntity"] = relationship(back_populates="posts")
+    author: Mapped["User"] = relationship(back_populates="posts")
