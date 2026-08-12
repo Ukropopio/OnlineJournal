@@ -30,7 +30,7 @@ class User(Base):
         nullable=False,
     )
 
-    image_file: Mapped[str | None] = mapped_column(
+    image: Mapped[str | None] = mapped_column(
         String(200),
         nullable=True,
         default=None,
@@ -40,8 +40,8 @@ class User(Base):
 
     @property
     def image_path(self) -> str:
-        if self.image_file:
-            return f"/media/profile_pics/{self.image_file}"
+        if self.image:
+            return f"/media/profile_pics/{self.image}"
         return "/static/profile_pics/default.jpg"
 
 
