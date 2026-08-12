@@ -1,16 +1,36 @@
 import logging
 from typing import List, Annotated
+from contextlib import asynccontextmanager
 
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 from fastapi import Depends, APIRouter, HTTPException, status
+from fastapi.exception_handlers import (
+    http_exception_handler,
+    request_validation_exception_handler,
+)
 
-from src.article.schemas import ArticleResponse, ArticleCreate
+from src.article.schemas import ArticleResponse, ArticleCreate, ArticleUpdate
 from src.auth.models import User
 from src.database import DbSession
-from src.article import service
+from src.article import service as article_service
+from src.auth import service as user_service
 
 
 logger = logging.getLogger(__name__)
+
+
+UserNotFoundException = HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found"
+        )
+
+ArticleNotFoundException = HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Article not found"
+        )
+
 
 router = APIRouter(
     tags=["Crud operations with articles"]
@@ -28,12 +48,12 @@ def create_article(article: ArticleCreate, db_session: DbSession):
     )
     user = result.scalars().first()
     if not user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="User not found"
-        )
+        raise UserNotFoundException
 
-    post = service.create_article(article=article,db=db_session)
+    post = article_service.create_article(
+        article=article,
+        db_session=db_session,
+    )
     return post
 
 
@@ -44,28 +64,99 @@ def create_article(article: ArticleCreate, db_session: DbSession):
 
 )
 def get_article(article_id: int, db_session: DbSession):
-    post = service.get_article(article_id=article_id, db=db_session)
+    post = article_service.get_article(
+        article_id=article_id,
+        db_session=db_session
+    )
     if post:
         return post
 
-    raise HTTPException(
-        status_code=status.HTTP_404_NOT_FOUND,
-        detail="Article not found"
-    )
+    raise ArticleNotFoundException
 
 
 @router.get("/api/articles",
-            response_model = ArticleResponse,
+            response_model = List[ArticleResponse],
             description="Get articles)",
             status_code = status.HTTP_200_OK,
 
 )
 def get_articles(db_session: DbSession):
-    posts = service.get_articles(db=db_session)
+    posts = article_service.get_articles(db_session=db_session)
     if posts:
         return posts
 
-    raise HTTPException(
-        status_code=status.HTTP_404_NOT_FOUND,
-        detail="Articles not found"
+    raise ArticleNotFoundException
+
+
+@router.put("/api/articles/{article_id}",
+            response_model = ArticleResponse,
+            description="Get article by id)",
+            status_code = status.HTTP_200_OK,
+
+)
+def update_article(
+        article_id: int,
+        new_article: ArticleUpdate,
+        db_session: DbSession
+):
+    og_article = article_service.get_article(
+        article_id=article_id,
+        db_session=db_session,
     )
+    if not og_article:
+        raise ArticleNotFoundException
+
+    if new_article.user_id != og_article.user_id:
+        user = user_service.get_user(
+            user_id=new_article.user_id,
+            db=db_session,
+        )
+        if not user:
+            raise UserNotFoundException
+
+    article_service.update_article(
+        og_article=og_article,
+        new_article=new_article,
+        db_session=db_session,
+    )
+
+
+@router.patch("/api/articles/{article_id}",
+            response_model = ArticleResponse,
+            description="Get article by id)",
+            status_code = status.HTTP_200_OK,
+
+)
+def partial_update_article(
+        article_id: int,
+        new_article: ArticleUpdate,
+        db_session: DbSession
+):
+    og_article = article_service.get_article(
+        article_id=article_id,
+        db_session=db_session
+    )
+    if not og_article:
+        raise ArticleNotFoundException
+
+
+    updated_article = article_service.update_article(
+        og_article=og_article,
+        new_article=new_article,
+        db_session=db_session,
+    )
+    return updated_article
+
+
+@router.delete("/api/articles/{article_id}",
+            status_code = status.HTTP_204_NO_CONTENT,
+            description="Delete article",
+)
+def delete_article(article_id: int, db_session: DbSession):
+    post = article_service.get_article(article_id, db_session)
+    if not post:
+        raise ArticleNotFoundException
+
+    db_session.delete(post)
+    db_session.commit()
+

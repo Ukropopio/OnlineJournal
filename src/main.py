@@ -1,3 +1,5 @@
+from contextlib import asynccontextmanager
+
 from typing_extensions import Annotated
 
 from fastapi import FastAPI, Request, HTTPException, Depends, status
@@ -8,20 +10,31 @@ from fastapi.exception_handlers import (
     http_exception_handler,
     request_validation_exception_handler,
 )
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 from sqlalchemy import select
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from src.database import get_db, Base, engine
-from src.article.schemas import ArticleCreate, ArticleResponse
+from src.article.models import Article
+from src.article import service as article_service
+from src.auth import models
+from src.auth import service as user_service
+from src.database import get_db, Base, engine, DbSession
+from src.article.schemas import ArticleCreate, ArticleResponse, ArticleUpdate
 from src.auth.router import router as user_router
-from src.article.router import router as article_router
+from src.article.router import router as article_router, ArticleNotFoundException, UserNotFoundException
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    yield
+
+    await engine.dispose()
 
 
 
-Base.metadata.create_all(bind=engine)
-
-app = FastAPI()
+app = FastAPI(lifespan=lifespan)
 
 app.mount("/static", StaticFiles(directory = "../static"), name="static")
 
@@ -30,51 +43,49 @@ app.mount("/static", StaticFiles(directory = "../static"), name="static")
 templates = Jinja2Templates(directory = "../templates")
 
 @app.get("/", include_in_schema = True, name = "home")
-def home(request: Request):
-    return templates.TemplateResponse(request,"home.html")
-
-@app.exception_handler(StarletteHTTPException)
-async def general_http_exception_handler(
-    request: Request,
-    exception: StarletteHTTPException,
-):
-    if request.url.path.startswith("/api"):
-        return await http_exception_handler(request, exception)
-
-    message = (
-        exception.detail
-        or "An error occurred. Please check your request and try again."
-    )
-
+@app.get("/articles", include_in_schema = True, name = "posts")
+async def home(request: Request, db_session:DbSession):
+    posts = article_service.get_articles(db_session=db_session)
     return templates.TemplateResponse(
         request,
-        "error.html",
-        {
-            "status_code": exception.status_code,
-            "title": exception.status_code,
-            "message": message,
-        },
-        status_code=exception.status_code,
+        "home.html",
+        {"posts": posts, "title": "Home"}
     )
 
 
-@app.exception_handler(RequestValidationError)
-async def validation_exception_handler(
+@app.get("/articles/{article_id}", include_in_schema=False, name="user_posts")
+async def post_page(
     request: Request,
-    exception: RequestValidationError,
+    article_id: int,
+    db_session: DbSession,
 ):
-    if request.url.path.startswith("/api"):
-        return await request_validation_exception_handler(request, exception)
+    post = article_service.get_article(article_id=article_id, db_session=db_session)
+    if not post:
+        raise ArticleNotFoundException
 
+    title = post.title[:50]
     return templates.TemplateResponse(
         request,
-        "error.html",
-        {
-            "status_code": status.HTTP_422_UNPROCESSABLE_CONTENT,
-            "title": status.HTTP_422_UNPROCESSABLE_CONTENT,
-            "message": "Invalid request. Please check your input and try again.",
-        },
-        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        "post.html",
+        {"post": post, "title": title}
+    )
+
+
+@app.get("/users/{user_id}/posts", include_in_schema=False, name="user_posts")
+async def user_posts_page(
+    request: Request,
+    user_id: int,
+    db_session: DbSession,
+):
+    user = user_service.get_user(user_id=user_id, db=db_session)
+    if not user:
+        raise UserNotFoundException
+
+    posts = article_service.get_articles(db_session=db_session)
+    return templates.TemplateResponse(
+        request,
+        "user_posts.html",
+        {"posts": posts,"user": user, "title": f"{user.username}'s posts"},
     )
 
 

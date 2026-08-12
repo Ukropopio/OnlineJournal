@@ -20,8 +20,13 @@ class ArticleCreate(ArticleBase):
     user_id: int
 
 
+class ArticleUpdate(BaseModel):
+    title: Annotated[str | None, Field(default=None, min_length=1, max_length=100)]
+    content: Annotated[str | None, Field(default=None, min_length=1, max_length=5000)]
+
+
 class ArticleResponse(ArticleBase):
     id: int
-    user_id: str
-    posted_at: datetime
+    user_id: int
+    date_posted: datetime
     author: UserResponse

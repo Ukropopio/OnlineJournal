@@ -2,12 +2,13 @@ from collections.abc import Sequence
 #from typing import List
 
 from sqlalchemy.orm import Session
-from sqlalchemy import select
+from sqlalchemy import func, select
 from fastapi import HTTPException, status
 
-from src.auth.schemas import UserCreate
+from src.auth.schemas import UserCreate, UserUpdate
 from src.article.models import Article
 from src.auth.models import User
+
 
 NameTakenException = HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -49,7 +50,7 @@ def create_user(user:UserCreate, db:Session) -> User:
 
 
 """
-get_user() could be made into a decorator,but not sure if this is better/more readable
+get_user() decorator
 
 def get_user(id, db, func):
     def wrapper(*args, **kwargs):
@@ -83,6 +84,41 @@ def get_user_posts(user_id: int, db: Session)-> Sequence[Article]:
     posts = result.scalars().all()
 
     return posts
+
+
+def update_user(user: User, user_update: UserUpdate, db: Session) -> User:
+    if user_update.username is not None and user_update.username != user.username:
+        name_query = db.execute(
+            select(User).where(User.username == user.username)
+        )
+        existing_name = name_query.scalars().first()
+
+        if existing_name:
+            raise NameTakenException
+
+    if (
+            user_update.email is not None
+            and user_update.email != user.email
+    ):
+        result = db.execute(
+            select(User).where(
+                User.email == user_update.email,
+            ),
+        )
+        existing_email = result.scalars().first()
+        if existing_email:
+            raise EmailTakenException
+
+    if user_update.username is not None:
+        user.username = user_update.username
+    if user_update.email is not None:
+        user.email = user_update.email.lower()
+
+    db.commit()
+    db.refresh(user)
+
+    return user
+
 
 
 def _hash_pwd() -> str:
