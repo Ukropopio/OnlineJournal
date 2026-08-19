@@ -59,7 +59,7 @@ async def post_page(
     article_id: int,
     db_session: DbSession,
 ):
-    post = article_service.get_article(article_id=article_id, db_session=db_session)
+    post = await article_service.get_article(article_id=article_id, db_session=db_session)
     if not post:
         raise ArticleNotFoundException
 
@@ -77,15 +77,56 @@ async def user_posts_page(
     user_id: int,
     db_session: DbSession,
 ):
-    user = user_service.get_user(user_id=user_id, db=db_session)
+    user = await user_service.get_user(user_id=user_id, db_session=db_session)
     if not user:
         raise UserNotFoundException
 
-    posts = article_service.get_articles(db_session=db_session)
+    posts = await user_service.get_user_posts(user_id=user_id, db_session=db_session)
     return templates.TemplateResponse(
         request,
         "user_posts.html",
         {"posts": posts,"user": user, "title": f"{user.username}'s posts"},
+    )
+
+@app.exception_handler(StarletteHTTPException)
+async def general_http_exc_handler(request: Request, exception: StarletteHTTPException):
+
+    if request.url.path.startswith("/api"):
+        await http_exception_handler(request=request,exc=exception)
+
+    msg = (
+        exception.detail
+        if exception.detail
+        else "An error occurred. Check your request and try again"
+    )
+    return templates.TemplateResponse(
+        request,
+        "error.html",
+        {
+            "status_code": exception.status_code,
+            "title": exception.status_code,
+            "message": msg,
+        },
+        status_code=exception.status_code
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exc_handler(request: Request, exception:RequestValidationError):
+
+    if request.url.path.startswith("/api"):
+        await request_validation_exception_handler(request=request,exc=exception)
+
+
+    return templates.TemplateResponse(
+        request,
+        "error.html",
+        {
+            "status_code": status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "title": status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "message": "Invalid request",
+        },
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT
     )
 
 

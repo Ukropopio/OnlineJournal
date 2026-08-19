@@ -25,8 +25,8 @@ router = APIRouter(
             status_code = status.HTTP_201_CREATED,
             description="Create user",
 )
-def create_user(user: UserCreate,db_session: DbSession):
-    new_user = service.create_user(user=user, db=db_session)
+async def create_user(user: UserCreate,db_session: DbSession):
+    new_user = await service.create_user(user=user, db_session=db_session)
     if new_user:
         return new_user
 
@@ -40,27 +40,23 @@ def create_user(user: UserCreate,db_session: DbSession):
             status_code=status.HTTP_200_OK,
             description="Get user by id",
 )
-def get_user(user_id: int, db_session: DbSession):
-    user = service.get_user(user_id=user_id, db=db_session)
+async def get_user(user_id: int, db_session: DbSession):
+    user = await service.get_user(user_id=user_id, db_session=db_session)
     if user:
         return user
 
-    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
-
+    raise UserNotFoundException
 
 @router.get("/api/users/{user_id}/posts",
             response_model=list[ArticleResponse],
             status_code=status.HTTP_200_OK,
 )
-def get_user_posts(user_id: int, db_session: DbSession):
-    user = service.get_user(user_id=user_id, db=db_session)
+async def get_user_posts(user_id: int, db_session: DbSession):
+    user = await service.get_user(user_id=user_id, db_session=db_session)
     if not user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="User not found",
-        )
+        raise UserNotFoundException
 
-    posts = service.get_user_posts(user_id=user_id, db=db_session)
+    posts = await service.get_user_posts(user_id=user_id, db_session=db_session)
     if not posts:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -75,15 +71,15 @@ def get_user_posts(user_id: int, db_session: DbSession):
             status_code=status.HTTP_200_OK,
 
 )
-def update_user(user_id: int, user_data: UserUpdate, db_session: DbSession):
-    user = service.get_user(user_id=user_id, db=db_session)
+async def update_user(user_id: int, user_data: UserUpdate, db_session: DbSession):
+    user = await service.get_user(user_id=user_id, db_session=db_session)
     if not user:
         raise UserNotFoundException
 
-    updated_user = service.update_user(
+    updated_user = await service.update_user(
         user=user,
         user_update=user_data,
-        db=db_session,
+        db_session=db_session,
     )
 
     return updated_user
@@ -93,10 +89,10 @@ def update_user(user_id: int, user_data: UserUpdate, db_session: DbSession):
             status_code=status.HTTP_204_NO_CONTENT,
             description="Get user by id",
 )
-def delete_user(user_id: int, db_session: DbSession):
-    user = service.get_user(user_id=user_id, db=db_session)
+async def delete_user(user_id: int, db_session: DbSession):
+    user = await service.get_user(user_id=user_id, db_session=db_session)
     if not user:
         raise UserNotFoundException
 
-    db_session.delete(user)
-    db_session.commit()
+    await db_session.delete(user)
+    await db_session.commit()

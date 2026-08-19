@@ -42,15 +42,12 @@ router = APIRouter(
             status_code = status.HTTP_201_CREATED,
             description="Create article",
 )
-def create_article(article: ArticleCreate, db_session: DbSession):
-    result = db_session.execute(select(User).where(
-        User.id == article.user_id),
-    )
-    user = result.scalars().first()
+async def create_article(article: ArticleCreate, db_session: DbSession):
+    user = await user_service.get_user(user_id=article.user_id,db_session=db_session)
     if not user:
         raise UserNotFoundException
 
-    post = article_service.create_article(
+    post = await article_service.create_article(
         article=article,
         db_session=db_session,
     )
@@ -63,8 +60,8 @@ def create_article(article: ArticleCreate, db_session: DbSession):
             status_code = status.HTTP_200_OK,
 
 )
-def get_article(article_id: int, db_session: DbSession):
-    post = article_service.get_article(
+async def get_article(article_id: int, db_session: DbSession):
+    post = await article_service.get_article(
         article_id=article_id,
         db_session=db_session
     )
@@ -80,8 +77,8 @@ def get_article(article_id: int, db_session: DbSession):
             status_code = status.HTTP_200_OK,
 
 )
-def get_articles(db_session: DbSession):
-    posts = article_service.get_articles(db_session=db_session)
+async def get_articles(db_session: DbSession):
+    posts = await article_service.get_articles(db_session=db_session)
     if posts:
         return posts
 
@@ -94,12 +91,12 @@ def get_articles(db_session: DbSession):
             status_code = status.HTTP_200_OK,
 
 )
-def update_article(
+async def update_article(
         article_id: int,
         new_article: ArticleUpdate,
         db_session: DbSession
 ):
-    og_article = article_service.get_article(
+    og_article = await article_service.get_article(
         article_id=article_id,
         db_session=db_session,
     )
@@ -107,18 +104,19 @@ def update_article(
         raise ArticleNotFoundException
 
     if new_article.user_id != og_article.user_id:
-        user = user_service.get_user(
+        user = await user_service.get_user(
             user_id=new_article.user_id,
-            db=db_session,
+            db_session=db_session,
         )
         if not user:
             raise UserNotFoundException
 
-    article_service.update_article(
+    updated_article = await article_service.update_article(
         og_article=og_article,
         new_article=new_article,
         db_session=db_session,
     )
+    return updated_article
 
 
 @router.patch("/api/articles/{article_id}",
@@ -127,12 +125,12 @@ def update_article(
             status_code = status.HTTP_200_OK,
 
 )
-def partial_update_article(
+async def partial_update_article(
         article_id: int,
         new_article: ArticleUpdate,
         db_session: DbSession
 ):
-    og_article = article_service.get_article(
+    og_article = await article_service.get_article(
         article_id=article_id,
         db_session=db_session
     )
@@ -140,7 +138,7 @@ def partial_update_article(
         raise ArticleNotFoundException
 
 
-    updated_article = article_service.update_article(
+    updated_article = await article_service.update_article(
         og_article=og_article,
         new_article=new_article,
         db_session=db_session,
@@ -152,11 +150,11 @@ def partial_update_article(
             status_code = status.HTTP_204_NO_CONTENT,
             description="Delete article",
 )
-def delete_article(article_id: int, db_session: DbSession):
-    post = article_service.get_article(article_id, db_session)
+async def delete_article(article_id: int, db_session: DbSession):
+    post = await article_service.get_article(article_id, db_session)
     if not post:
         raise ArticleNotFoundException
 
-    db_session.delete(post)
-    db_session.commit()
+    await db_session.delete(post)
+    await db_session.commit()
 
