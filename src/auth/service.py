@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 #from typing import List
 
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 from sqlalchemy import func, select
 from fastapi import HTTPException, status
 
@@ -20,8 +20,8 @@ EmailTakenException = HTTPException(
         )
 
 
-def create_user(user:UserCreate, db:Session) -> User:
-    name_query = db.execute(
+async def create_user(user:UserCreate, db_session) -> User:
+    name_query = await db_session.execute(
         select(User).where(User.username == user.username)
     )
     existing_name = name_query.scalars().first()
@@ -29,7 +29,7 @@ def create_user(user:UserCreate, db:Session) -> User:
     if existing_name:
         raise NameTakenException
 
-    email_query = db.execute(
+    email_query = await db_session.execute(
         select(User).where(User.email == user.email)
     )
     existing_email = email_query.scalars().first()
@@ -42,11 +42,13 @@ def create_user(user:UserCreate, db:Session) -> User:
         email=user.email,
     )
 
-    db.add(new_user)
-    db.commit()
-    db.refresh(new_user)
+    db_session.add(new_user)
+    await db_session.commit()
+    await db_session.refresh(new_user, attribute_names=["posts"])
 
     return new_user
+
+
 
 
 """
@@ -62,33 +64,39 @@ def get_user(id, db, func):
 """
 
 
-def get_user(user_id: int, db: Session) -> User:
-    result = db.execute(select(User).where(
-        User.id == user_id),
+async def get_user(user_id: int, db_session) -> User:
+    result = await db_session.execute(select(User)
+    .where(User.id == user_id)
+    .options(selectinload(User.posts)),
     )
     user = result.scalars().first()
     return user
 
 
-def get_users(db: Session) -> Sequence[User]:
-    result = db.execute(select(User))
+async def get_users(db_session) -> Sequence[User]:
+    result = await db_session.execute(
+        select(User)
+        .options(selectinload(User.posts)),
+    )
 
     users = result.scalars().all()
     return users
 
 
-def get_user_posts(user_id: int, db: Session)-> Sequence[Article]:
-    result = db.execute(select(Article).where(
-        Article.user_id == user_id),
+async def get_user_posts(user_id: int, db_session)-> Sequence[Article]:
+    result = await db_session.execute(
+        select(Article)
+        .options(selectinload(User.posts))
+        .where(Article.user_id == user_id),
     )
     posts = result.scalars().all()
 
     return posts
 
 
-def update_user(user: User, user_update: UserUpdate, db: Session) -> User:
+async def update_user(user: User, user_update: UserUpdate, db_session) -> User:
     if user_update.username is not None and user_update.username != user.username:
-        name_query = db.execute(
+        name_query = await db_session.execute(
             select(User).where(User.username == user.username)
         )
         existing_name = name_query.scalars().first()
@@ -100,7 +108,7 @@ def update_user(user: User, user_update: UserUpdate, db: Session) -> User:
             user_update.email is not None
             and user_update.email != user.email
     ):
-        result = db.execute(
+        result = await db_session.execute(
             select(User).where(
                 User.email == user_update.email,
             ),
@@ -114,11 +122,10 @@ def update_user(user: User, user_update: UserUpdate, db: Session) -> User:
     if user_update.email is not None:
         user.email = user_update.email.lower()
 
-    db.commit()
-    db.refresh(user)
+    await db_session.commit()
+    await db_session.refresh(user)
 
     return user
-
 
 
 def _hash_pwd() -> str:
@@ -127,3 +134,4 @@ def _hash_pwd() -> str:
 
 def _verify_pwd() -> str:
     ...
+
