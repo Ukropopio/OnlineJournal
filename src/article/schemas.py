@@ -1,11 +1,9 @@
 from datetime import datetime
-from typing import Optional
-from uuid import UUID, uuid4
 from typing_extensions import Annotated
 
-from pydantic import BaseModel, Field, EmailStr, field_validator, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict
 
-from src.auth.schemas import UserResponse
+from src.user.schemas import UserPublic
 
 
 
@@ -29,4 +27,4 @@ class ArticleResponse(ArticleBase):
     id: int
     user_id: int
     date_posted: datetime
-    author: UserResponse
+    author: UserPublic

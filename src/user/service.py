@@ -1,4 +1,6 @@
 from collections.abc import Sequence
+
+from pydantic import EmailStr
 #from typing import List
 
 from sqlalchemy.orm import Session, selectinload
@@ -66,9 +68,23 @@ def get_user(id, db, func):
 
 
 async def get_user(user_id: int, db_session) -> User:
-    result = await db_session.execute(select(User)
-    .where(User.id == user_id)
-    .options(selectinload(User.posts)),
+    result = await db_session.execute(
+        select(User)
+        .where(User.id == user_id)
+        .options(selectinload(User.posts)
+        ),
+)
+    user = result.scalars().first()
+    return user
+
+
+async def get_by_email(user_email: EmailStr, db_session):
+    # Look up user by email (case-insensitive)
+    # Note: OAuth2PasswordRequestForm uses "username" field, but we treat it as email
+    result = await db_session.execute(
+        select(User)
+        .where(User.email.ilike(user_email)
+        ),
     )
     user = result.scalars().first()
     return user
@@ -97,9 +113,12 @@ async def get_user_posts(user_id: int, db_session)-> Sequence[Article]:
 
 
 async def update_user(user: User, user_update: UserUpdate, db_session) -> User:
-    if user_update.username is not None and user_update.username != user.username:
+    if (
+            user_update.username is not None
+            and user_update.username != user.username
+    ):
         name_query = await db_session.execute(
-            select(User).where(User.username == user.username)
+            select(User).where(User.username.ilike(user.username))
         )
         existing_name = name_query.scalars().first()
 
@@ -112,7 +131,7 @@ async def update_user(user: User, user_update: UserUpdate, db_session) -> User:
     ):
         result = await db_session.execute(
             select(User).where(
-                User.email == user_update.email,
+                User.email.ilike(user_update.email),
             ),
         )
         existing_email = result.scalars().first()

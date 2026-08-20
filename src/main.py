@@ -1,8 +1,6 @@
 from contextlib import asynccontextmanager
 
-from typing_extensions import Annotated
-
-from fastapi import FastAPI, Request, HTTPException, Depends, status
+from fastapi import FastAPI, Request, status
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
 from fastapi.exceptions import RequestValidationError
@@ -10,16 +8,12 @@ from fastapi.exception_handlers import (
     http_exception_handler,
     request_validation_exception_handler,
 )
-from sqlalchemy.orm import Session, selectinload
-from sqlalchemy import select
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from src.article.models import Article
+from src.auth.router import router as auth_router
 from src.article import service as article_service
-from src.user import models
 from src.user import service as user_service
-from src.database import get_db, Base, engine, DbSession
-from src.article.schemas import ArticleCreate, ArticleResponse, ArticleUpdate
+from src.database import Base, engine, DbSession
 from src.user.router import router as user_router
 from src.article.router import router as article_router, ArticleNotFoundException, UserNotFoundException
 
@@ -35,11 +29,12 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 
-app.mount("/static", StaticFiles(directory = "../static"), name="static")
+app.mount("/static", StaticFiles(directory = "src/static"), name="static")
 
 #app.mount("/media", StaticFiles(directory="../media"), name = "media")
 
 templates = Jinja2Templates(directory = "../templates")
+
 
 @app.get("/", include_in_schema = True, name = "home")
 @app.get("/articles", include_in_schema = True, name = "posts")
@@ -69,6 +64,33 @@ async def post_page(
         {"post": post, "title": title}
     )
 
+
+
+@app.get("/login", include_in_schema=False)
+async def login_page(request: Request):
+    return templates.TemplateResponse(
+        request,
+        "login.html",
+        {"title": "Login"},
+    )
+
+
+@app.get("/register", include_in_schema=False)
+async def register_page(request: Request):
+    return templates.TemplateResponse(
+        request,
+        "register.html",
+        {"title": "Register"},
+    )
+
+
+@app.get("/account", include_in_schema=False)
+async def account_page(request: Request):
+    return templates.TemplateResponse(
+        request,
+        "account.html",
+        {"title": "Account"},
+    )
 
 @app.get("/users/{user_id}/posts", include_in_schema=False, name="user_posts")
 async def user_posts_page(
@@ -130,5 +152,6 @@ async def validation_exc_handler(request: Request, exception:RequestValidationEr
     )
 
 
-app.include_router(article_router)
-app.include_router(user_router)
+app.include_router(article_router, prefix="/api/articles",tags=["articles"])
+app.include_router(user_router, prefix="/api/users",tags=["users"])
+app.include_router(auth_router, prefix="/api/auth",tags=["authorization"])

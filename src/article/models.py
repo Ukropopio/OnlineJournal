@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
-from datetime import datetime, timezone, UTC
+from datetime import datetime, UTC
 
 
 from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
@@ -11,7 +11,7 @@ from src.database import Base
 
 
 if TYPE_CHECKING:
-    from src.auth.models import User
+    from src.user.models import User
 
 
 class Article(Base):

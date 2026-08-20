@@ -1,9 +1,7 @@
 from collections.abc import Sequence
-from typing import List, Tuple
 
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import selectinload
 from sqlalchemy import select
-from fastapi import HTTPException, status
 
 from src.article import models
 from src.article.models import Article
