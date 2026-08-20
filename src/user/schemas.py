@@ -34,3 +34,5 @@ class UserUpdate(BaseModel):
     email: Annotated[EmailStr | None, Field(default=None, min_length=1, max_length=100)]
     image: Annotated[str | None, Field(default=None, min_length=1, max_length=100)]
 
+
+
