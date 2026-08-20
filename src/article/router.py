@@ -1,18 +1,9 @@
 import logging
 from typing import List, Annotated
-from contextlib import asynccontextmanager
 
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
 from fastapi import Depends, APIRouter, HTTPException, status
-from fastapi.exception_handlers import (
-    http_exception_handler,
-    request_validation_exception_handler,
-)
 
 from src.article.schemas import ArticleResponse, ArticleCreate, ArticleUpdate
-from src.auth.models import User
 from src.database import DbSession
 from src.article import service as article_service
 from src.auth import service as user_service
@@ -32,12 +23,10 @@ ArticleNotFoundException = HTTPException(
         )
 
 
-router = APIRouter(
-    tags=["Crud operations with articles"]
-)
+router = APIRouter()
 
 
-@router.post("/api/articles",
+@router.post("",
             response_model = ArticleResponse,
             status_code = status.HTTP_201_CREATED,
             description="Create article",
@@ -54,7 +43,7 @@ async def create_article(article: ArticleCreate, db_session: DbSession):
     return post
 
 
-@router.get("/api/articles/{article_id}",
+@router.get("/{article_id}",
             response_model = ArticleResponse,
             description="Get article by id)",
             status_code = status.HTTP_200_OK,
@@ -71,11 +60,11 @@ async def get_article(article_id: int, db_session: DbSession):
     raise ArticleNotFoundException
 
 
-@router.get("/api/articles",
-            response_model = List[ArticleResponse],
-            description="Get articles)",
-            status_code = status.HTTP_200_OK,
-
+@router.get(
+    "",
+    response_model = List[ArticleResponse],
+    description="Get articles)",
+    status_code = status.HTTP_200_OK,
 )
 async def get_articles(db_session: DbSession):
     posts = await article_service.get_articles(db_session=db_session)
@@ -85,7 +74,7 @@ async def get_articles(db_session: DbSession):
     raise ArticleNotFoundException
 
 
-@router.put("/api/articles/{article_id}",
+@router.put("/{article_id}",
             response_model = ArticleResponse,
             description="Get article by id)",
             status_code = status.HTTP_200_OK,
@@ -119,7 +108,7 @@ async def update_article(
     return updated_article
 
 
-@router.patch("/api/articles/{article_id}",
+@router.patch("/{article_id}",
             response_model = ArticleResponse,
             description="Get article by id)",
             status_code = status.HTTP_200_OK,
@@ -146,7 +135,7 @@ async def partial_update_article(
     return updated_article
 
 
-@router.delete("/api/articles/{article_id}",
+@router.delete("/{article_id}",
             status_code = status.HTTP_204_NO_CONTENT,
             description="Delete article",
 )

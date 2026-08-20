@@ -1,18 +1,11 @@
 import logging
-from typing import List, Annotated
-#from uuid import UUID
 
 from fastapi import Depends, APIRouter, HTTPException, status
-from fastapi.security import OAuth2PasswordRequestForm
-from sqlalchemy.orm import Session
 
 from src.article.router import UserNotFoundException
-from src.auth.schemas import Token
 from src.database import DbSession
 from src.article.schemas import ArticleResponse
 from src.user.schemas import UserPublic, UserCreate, UserUpdate, UserPrivate
-from src.database import get_db, Base, engine
-from src.user import models
 from src.user import service
 
 
@@ -72,7 +65,7 @@ async def get_user_posts(user_id: int, db_session: DbSession):
 
 @router.patch(
     "/{user_id}",
-    response_model=UserPublic,
+    response_model=UserPrivate  ,
     status_code=status.HTTP_200_OK,
 )
 async def update_user(user_id: int, user_data: UserUpdate, db_session: DbSession):

@@ -1,20 +1,26 @@
-import hashlib
-import secrets
 from datetime import UTC, datetime, timedelta
 
 import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from pwdlib import PasswordHash
-from sqlalchemy import select
+from typing_extensions import Annotated
 
 from src.auth.schemas import Token
 from src.config import settings
+from src.database import DbSession
 from src.user import models
+from src.user.service import get_user
+
+InvalidTokenException = HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired token",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
 
 password_hash = PasswordHash.recommended()
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="api/users/token")
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/token")
 
 
 def hash_password(password: str) -> str:
@@ -25,12 +31,13 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
     return password_hash.verify(plain_password, hashed_password)
 
 
+"""
 def generate_reset_token() -> str:
     return secrets.token_urlsafe(32)
 
 
 def hash_reset_token(token: str) -> str:
-    return hashlib.sha256(token.encode()).hexdigest()
+    return hashlib.sha256(token.encode()).hexdigest()"""
 
 
 def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
@@ -66,28 +73,38 @@ def verify_access_token(token: str) -> str | None:
         return payload.get("sub")
 
 
-async def log_in(form_data, db_session):
-    # Look up user by email (case-insensitive)
-    # Note: OAuth2PasswordRequestForm uses "username" field, but we treat it as email
-    result = await db_session.execute(
-        select(models.User).where(
-            models.User.email.ilike(form_data.username),
-        ),
-    )
-    user = result.scalars().first()
-
-    # Do not reveal which one failed (security best practice)
-    if not user or not verify_password(form_data.password, user.password_hash):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect email or password",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+async def log_in(user_id:int) -> Token:
 
     # Create access token with user id as subject
     access_token_expires = timedelta(minutes=settings.access_token_expire_minutes)
     access_token = create_access_token(
-        data={"sub": str(user.id)},
+        data={"sub": str(user_id)},
         expires_delta=access_token_expires,
     )
     return Token(access_token=access_token, token_type="bearer")
+
+
+async def get_current_user(
+    token: Annotated[str, Depends(oauth2_scheme)],
+    db_session: DbSession
+) -> models.User:
+    user_id = verify_access_token(token)
+    if user_id is None:
+        raise InvalidTokenException
+
+    try:
+        user_id_int = int(user_id)
+    except (TypeError, ValueError):
+        raise InvalidTokenException
+
+    user = await get_user(user_id=user_id_int,db_session=db_session)
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="User not found",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return user
+
+
+CurrentUser = Annotated[models.User, Depends(get_current_user)]

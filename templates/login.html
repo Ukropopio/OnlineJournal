@@ -19,14 +19,14 @@
         </form>
         <div class="mt-3">
             <p class="mb-2">
-                <a href="{{ url_for("forgot_password_page") }}">Forgot your password?</a>
+                <a href="{{ url_for('forgot_password_page') }}">Forgot your password?</a>
             </p>
             <p class="mb-0">
-                Don't have an account? <a href="{{ url_for("register_page") }}">Register here</a>
+                Don't have an account? <a href="{{ url_for('register_page') }}">Register here</a>
             </p>
         </div>
     </div>
-{% endblock content %}
+{% end block content %}
 {% block scripts %}
     <script type="module">
       import { getErrorMessage, showModal } from '/static/js/utils.js';
@@ -71,4 +71,4 @@
         }
       });
     </script>
-{% endblock scripts %}
+{% end block scripts %}
