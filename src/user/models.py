@@ -9,9 +9,6 @@ from pwdlib import PasswordHash
 from src.database import Base
 
 
-password_hash = PasswordHash.recommended()
-
-
 if TYPE_CHECKING:
     from src.article.models import Article
 
