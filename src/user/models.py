@@ -40,7 +40,7 @@ class User(Base):
         nullable=True,
         default=None,
     )
-    posts: Mapped[list["Article"]] = relationship(back_populates="author")
+    articles: Mapped[list["Article"]] = relationship(back_populates="author")
 
     @property
     def image_path(self) -> str:

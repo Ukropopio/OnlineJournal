@@ -3,6 +3,7 @@ import logging
 from fastapi import Depends, APIRouter, HTTPException, status
 
 from src.article.router import UserNotFoundException
+from src.auth.service import CurrentUser
 from src.database import DbSession
 from src.article.schemas import ArticleResponse
 from src.user.schemas import UserPublic, UserCreate, UserUpdate, UserPrivate
@@ -44,31 +45,43 @@ async def get_user(user_id: int, db_session: DbSession):
     raise UserNotFoundException
 
 @router.get(
-    "/{user_id}/posts",
+    "/{user_id}/articles",
     response_model=list[ArticleResponse],
     status_code=status.HTTP_200_OK,
 )
-async def get_user_posts(user_id: int, db_session: DbSession):
+async def get_user_articles(user_id: int, db_session: DbSession):
     user = await service.get_user(user_id=user_id, db_session=db_session)
     if not user:
         raise UserNotFoundException
 
-    posts = await service.get_user_posts(user_id=user_id, db_session=db_session)
-    if not posts:
+    articles = await service.get_user_articles(user_id=user_id, db_session=db_session)
+    if not articles:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="User has no posts",
+            detail="User has no articles",
         )
 
-    return posts
+    return articles
 
 
 @router.patch(
     "/{user_id}",
-    response_model=UserPrivate  ,
+    response_model=UserUpdate,
     status_code=status.HTTP_200_OK,
 )
-async def update_user(user_id: int, user_data: UserUpdate, db_session: DbSession):
+async def update_user(
+        user_id: int,
+        user_data: UserUpdate,
+        curr_user: CurrentUser,
+        db_session: DbSession,
+):
+
+    if user_id != curr_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authorized to update the user",
+        )
+
     user = await service.get_user(user_id=user_id, db_session=db_session)
     if not user:
         raise UserNotFoundException
@@ -87,7 +100,12 @@ async def update_user(user_id: int, user_data: UserUpdate, db_session: DbSession
     status_code=status.HTTP_204_NO_CONTENT,
     description="Get user by id",
 )
-async def delete_user(user_id: int, db_session: DbSession):
+async def delete_user(user_id: int, curr_user:CurrentUser, db_session: DbSession):
+    if user_id != curr_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authorized to update the user",
+        )
     user = await service.get_user(user_id=user_id, db_session=db_session)
     if not user:
         raise UserNotFoundException

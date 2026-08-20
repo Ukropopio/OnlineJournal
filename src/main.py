@@ -29,7 +29,7 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 
-app.mount("/static", StaticFiles(directory = "src/static"), name="static")
+app.mount("/static", StaticFiles(directory = "../static"), name="static")
 
 #app.mount("/media", StaticFiles(directory="../media"), name = "media")
 
@@ -37,31 +37,31 @@ templates = Jinja2Templates(directory = "../templates")
 
 
 @app.get("/", include_in_schema = True, name = "home")
-@app.get("/articles", include_in_schema = True, name = "posts")
+@app.get("/articles", include_in_schema = True, name = "articles")
 async def home(request: Request, db_session:DbSession):
-    posts = article_service.get_articles(db_session=db_session)
+    articles = await article_service.get_articles(db_session=db_session)
     return templates.TemplateResponse(
         request,
         "home.html",
-        {"posts": posts, "title": "Home"}
+        {"articles": articles, "title": "Home"}
     )
 
 
-@app.get("/articles/{article_id}", include_in_schema=False, name="user_posts")
-async def post_page(
+@app.get("/articles/{article_id}", include_in_schema=False, name="article_page")
+async def article_page(
     request: Request,
     article_id: int,
     db_session: DbSession,
 ):
-    post = await article_service.get_article(article_id=article_id, db_session=db_session)
-    if not post:
+    article = await article_service.get_article(article_id=article_id, db_session=db_session)
+    if not article:
         raise ArticleNotFoundException
 
-    title = post.title[:50]
+    title = article.title[:50]
     return templates.TemplateResponse(
         request,
-        "post.html",
-        {"post": post, "title": title}
+        "article.html",
+        {"article": article, "title": title}
     )
 
 
@@ -92,8 +92,8 @@ async def account_page(request: Request):
         {"title": "Account"},
     )
 
-@app.get("/users/{user_id}/posts", include_in_schema=False, name="user_posts")
-async def user_posts_page(
+@app.get("/users/{user_id}/articles", include_in_schema=False, name="user_articles")
+async def user_articles_page(
     request: Request,
     user_id: int,
     db_session: DbSession,
@@ -102,11 +102,11 @@ async def user_posts_page(
     if not user:
         raise UserNotFoundException
 
-    posts = await user_service.get_user_posts(user_id=user_id, db_session=db_session)
+    articles = await user_service.get_user_articles(user_id=user_id, db_session=db_session)
     return templates.TemplateResponse(
         request,
-        "user_posts.html",
-        {"posts": posts,"user": user, "title": f"{user.username}'s posts"},
+        "user_articles.html",
+        {"articles": articles,"user": user, "title": f"{user.username}'s articles"},
     )
 
 

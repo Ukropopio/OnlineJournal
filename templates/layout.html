@@ -84,7 +84,7 @@
                                 <button class="btn btn-outline-light mb-2 mb-md-0 me-md-2"
                                         type="button"
                                         data-bs-toggle="modal"
-                                        data-bs-target="#createPostModal">New Post</button>
+                                        data-bs-target="#createArticleModal">New Post</button>
                                 <a class="btn btn-light mb-2 mb-md-0 me-md-3"
                                    href="{{ url_for('account_page') }}"
                                    id="accountBtn">Account</a>
@@ -149,22 +149,22 @@
                 </p>
             </div>
         </footer>
-        <!-- Create Post Modal -->
+        <!-- Create Article Modal -->
         <div class="modal fade"
-             id="createPostModal"
+             id="createArticleModal"
              tabindex="-1"
-             aria-labelledby="createPostModalLabel"
+             aria-labelledby="createArticleModalLabel"
              aria-hidden="true">
             <div class="modal-dialog">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h5 class="modal-title" id="createPostModalLabel">New Post</h5>
+                        <h5 class="modal-title" id="createArticleModalLabel">New Post</h5>
                         <button type="button"
                                 class="btn-close"
                                 data-bs-dismiss="modal"
                                 aria-label="Close"></button>
                     </div>
-                    <form id="createPostForm">
+                    <form id="createArticleForm">
                         <div class="modal-body">
                             <div class="mb-3">
                                 <label for="title" class="form-label">Title</label>
@@ -297,7 +297,7 @@
             } from "/static/js/utils.js";
             import { getToken } from '/static/js/auth.js';
 
-            const createForm = document.getElementById("createPostForm");
+            const createForm = document.getElementById("createArticleForm");
 
             createForm.addEventListener("submit", async (event) => {
             // Stop default form submission - we'll handle it with JavaScript
@@ -311,19 +311,19 @@
 
             // Gather form values into a plain object {title: "...", content: "..."}
             const formData = new FormData(createForm);
-            const postData = Object.fromEntries(formData.entries());
+            const articleData = Object.fromEntries(formData.entries());
 
 
 
             try {
                 // POST to our API as JSON
-                const response = await fetch("/api/posts", {
+                const response = await fetch("/api/articles", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
                     'Authorization': `Bearer ${token}`,
                 },
-                body: JSON.stringify(postData),
+                body: JSON.stringify(articleData),
                 });
 
                 if (response.status === 401) {
@@ -336,13 +336,13 @@
                 document.getElementById("successMessage").textContent =
                     `Post "${data.title}" created successfully!`;
 
-                hideModal("createPostModal");
+                hideModal("createarticleModal");
                 showModal("successModal");
 
                 // Clear form
                 createForm.reset();
 
-                // Reload page after modal is hidden to show new post
+                // Reload page after modal is hidden to show new article
                 document
                     .getElementById("successModal")
                     .addEventListener(
@@ -357,7 +357,7 @@
                 document.getElementById("errorMessage").textContent =
                     getErrorMessage(error);
 
-                hideModal("createPostModal");
+                hideModal("createArticleModal");
                 showModal("errorModal");
                 }
             } catch (error) {

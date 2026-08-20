@@ -1,12 +1,12 @@
 import logging
-from typing import List, Annotated
+from typing import List
 
-from fastapi import Depends, APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, status
 
 from src.article.schemas import ArticleResponse, ArticleCreate, ArticleUpdate
+from src.auth.service import CurrentUser
 from src.database import DbSession
 from src.article import service as article_service
-from src.auth import service as user_service
 
 
 logger = logging.getLogger(__name__)
@@ -31,33 +31,13 @@ router = APIRouter()
             status_code = status.HTTP_201_CREATED,
             description="Create article",
 )
-async def create_article(article: ArticleCreate, db_session: DbSession):
-    user = await user_service.get_user(user_id=article.user_id,db_session=db_session)
-    if not user:
-        raise UserNotFoundException
-
-    post = await article_service.create_article(
+async def create_article(article: ArticleCreate,curr_user: CurrentUser, db_session: DbSession):
+    article = await article_service.create_article(
         article=article,
+        curr_user=curr_user,
         db_session=db_session,
     )
-    return post
-
-
-@router.get("/{article_id}",
-            response_model = ArticleResponse,
-            description="Get article by id)",
-            status_code = status.HTTP_200_OK,
-
-)
-async def get_article(article_id: int, db_session: DbSession):
-    post = await article_service.get_article(
-        article_id=article_id,
-        db_session=db_session
-    )
-    if post:
-        return post
-
-    raise ArticleNotFoundException
+    return article
 
 
 @router.get(
@@ -67,9 +47,26 @@ async def get_article(article_id: int, db_session: DbSession):
     status_code = status.HTTP_200_OK,
 )
 async def get_articles(db_session: DbSession):
-    posts = await article_service.get_articles(db_session=db_session)
-    if posts:
-        return posts
+    articles = await article_service.get_articles(db_session=db_session)
+    if articles:
+        return articles
+
+    raise ArticleNotFoundException
+
+
+@router.get("/{article_id}",
+            response_model = ArticleResponse,
+            description="Get article by id)",
+            status_code = status.HTTP_200_OK,
+
+)
+async def get_article(article_id: int, db_session: DbSession):
+    article = await article_service.get_article(
+        article_id=article_id,
+        db_session=db_session
+    )
+    if article:
+        return article
 
     raise ArticleNotFoundException
 
@@ -83,6 +80,7 @@ async def get_articles(db_session: DbSession):
 async def update_article(
         article_id: int,
         new_article: ArticleUpdate,
+        curr_user: CurrentUser,
         db_session: DbSession
 ):
     og_article = await article_service.get_article(
@@ -92,13 +90,11 @@ async def update_article(
     if not og_article:
         raise ArticleNotFoundException
 
-    if new_article.user_id != og_article.user_id:
-        user = await user_service.get_user(
-            user_id=new_article.user_id,
-            db_session=db_session,
+    if og_article.user_id != curr_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authorized to update the article",
         )
-        if not user:
-            raise UserNotFoundException
 
     updated_article = await article_service.update_article(
         og_article=og_article,
@@ -117,6 +113,7 @@ async def update_article(
 async def partial_update_article(
         article_id: int,
         new_article: ArticleUpdate,
+        curr_user: CurrentUser,
         db_session: DbSession
 ):
     og_article = await article_service.get_article(
@@ -126,6 +123,11 @@ async def partial_update_article(
     if not og_article:
         raise ArticleNotFoundException
 
+    if og_article.user_id != curr_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authorized to update the article",
+        )
 
     updated_article = await article_service.update_article(
         og_article=og_article,
@@ -139,11 +141,17 @@ async def partial_update_article(
             status_code = status.HTTP_204_NO_CONTENT,
             description="Delete article",
 )
-async def delete_article(article_id: int, db_session: DbSession):
-    post = await article_service.get_article(article_id, db_session)
-    if not post:
+async def delete_article(article_id: int, curr_user: CurrentUser, db_session: DbSession):
+    article = await article_service.get_article(article_id, db_session)
+    if not article:
         raise ArticleNotFoundException
 
-    await db_session.delete(post)
+    if article.user_id != curr_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authorized to update the article",
+        )
+
+    await db_session.delete(article)
     await db_session.commit()
 

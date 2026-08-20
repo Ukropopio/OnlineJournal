@@ -15,7 +15,7 @@ class ArticleBase(BaseModel):
 
 
 class ArticleCreate(ArticleBase):
-    user_id: int
+    pass
 
 
 class ArticleUpdate(BaseModel):
