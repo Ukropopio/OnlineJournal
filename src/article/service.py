@@ -6,6 +6,19 @@ from sqlalchemy import select
 from src.article import models
 from src.article.models import Article
 from src.article.schemas import ArticleCreate, ArticleUpdate
+from src.user.models import User
+
+
+async def create_article(article: ArticleCreate, curr_user:User, db_session) -> Article:
+    new_article = models.Article(
+        title=article.title,
+        content=article.content,
+        user_id=curr_user.id,
+    )
+    db_session.add(new_article)
+    await db_session.commit()
+    await db_session.refresh(new_article, attribute_names=["author"])
+    return new_article
 
 
 async def get_articles(db_session) -> Sequence[Article]:
@@ -25,18 +38,6 @@ async def get_article(article_id: int, db_session) -> Article:
     )
     article = result.scalars().first()
     return article
-
-
-async def create_article(article: ArticleCreate,db_session) -> Article:
-    new_article = models.Article(
-        title=article.title,
-        content=article.content,
-        user_id=article.user_id,
-    )
-    db_session.add(new_article)
-    await db_session.commit()
-    await db_session.refresh(new_article, attribute_names=["author"])
-    return new_article
 
 
 async def update_article(og_article: Article, new_article: ArticleUpdate, db_session):

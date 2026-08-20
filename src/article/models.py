@@ -44,4 +44,4 @@ class Article(Base):
         default=0,
         server_default="0",
     )
-    author: Mapped["User"] = relationship(back_populates="posts")
+    author: Mapped["User"] = relationship(back_populates="articles")

@@ -74,7 +74,6 @@ def verify_access_token(token: str) -> str | None:
 
 
 async def log_in(user_id:int) -> Token:
-
     # Create access token with user id as subject
     access_token_expires = timedelta(minutes=settings.access_token_expire_minutes)
     access_token = create_access_token(

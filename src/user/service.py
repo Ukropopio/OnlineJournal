@@ -51,7 +51,7 @@ async def create_user(user:UserCreate, db_session) -> User:
 
     db_session.add(new_user)
     await db_session.commit()
-    await db_session.refresh(new_user, attribute_names=["posts"])
+    await db_session.refresh(new_user, attribute_names=["articles"])
 
     return new_user
 
@@ -71,7 +71,7 @@ async def get_user(user_id: int, db_session) -> User:
     result = await db_session.execute(
         select(User)
         .where(User.id == user_id)
-        .options(selectinload(User.posts)
+        .options(selectinload(User.articles)
         ),
 )
     user = result.scalars().first()
@@ -93,23 +93,23 @@ async def get_by_email(user_email: EmailStr, db_session):
 async def get_users(db_session) -> Sequence[User]:
     result = await db_session.execute(
         select(User)
-        .options(selectinload(User.posts)),
+        .options(selectinload(User.articles)),
     )
 
     users = result.scalars().all()
     return users
 
 
-async def get_user_posts(user_id: int, db_session)-> Sequence[Article]:
+async def get_user_articles(user_id: int, db_session)-> Sequence[Article]:
     result = await db_session.execute(
         select(Article)
-        .options(selectinload(User.posts))
+        .options(selectinload(User.articles))
         .where(Article.user_id == user_id)
         .order_by(Article.date_posted.desc),
     )
-    posts = result.scalars().all()
+    articles = result.scalars().all()
 
-    return posts
+    return articles
 
 
 async def update_user(user: User, user_update: UserUpdate, db_session) -> User:
