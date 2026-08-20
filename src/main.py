@@ -16,11 +16,11 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from src.article.models import Article
 from src.article import service as article_service
-from src.auth import models
-from src.auth import service as user_service
+from src.user import models
+from src.user import service as user_service
 from src.database import get_db, Base, engine, DbSession
 from src.article.schemas import ArticleCreate, ArticleResponse, ArticleUpdate
-from src.auth.router import router as user_router
+from src.user.router import router as user_router
 from src.article.router import router as article_router, ArticleNotFoundException, UserNotFoundException
 
 
@@ -31,7 +31,6 @@ async def lifespan(_app: FastAPI):
     yield
 
     await engine.dispose()
-
 
 
 app = FastAPI(lifespan=lifespan)
@@ -87,6 +86,7 @@ async def user_posts_page(
         "user_posts.html",
         {"posts": posts,"user": user, "title": f"{user.username}'s posts"},
     )
+
 
 @app.exception_handler(StarletteHTTPException)
 async def general_http_exc_handler(request: Request, exception: StarletteHTTPException):
