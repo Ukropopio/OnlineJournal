@@ -14,7 +14,7 @@
                     <div class="flex-grow-1">
                         <div class="article-metadata mb-2">
                             <a class="me-2"
-                               href="{{ url_for('user_article', user_id=article.author.id) }}">{{ article.author.username }}</a>
+                               href="{{ url_for('user_articles', user_id=article.author.id) }}">{{ article.author.username }}</a>
                             <small class="text-body-secondary">{{ article.date_posted.strftime("%B %d, %Y") }}</small>
                         </div>
                         <h2>
@@ -58,7 +58,7 @@
               <small class="text-body-secondary">${formatDate(article.date_posted)}</small>
             </div>
             <h2>
-              <a class="article-title" href="/articles/${articlet.id}">${escapeHtml(article.title)}</a>
+              <a class="article-title" href="/articles/${article.id}">${escapeHtml(article.title)}</a>
             </h2>
             <p class="article-content">${escapeHtml(article.content)}</p>
           </div>

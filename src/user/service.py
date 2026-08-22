@@ -1,13 +1,18 @@
 from collections.abc import Sequence
 
+from PIL import UnidentifiedImageError
+from aiohttp import ClientError
 from pydantic import EmailStr
 #from typing import List
 
-from sqlalchemy.orm import Session, selectinload
-from sqlalchemy import func, select
-from fastapi import HTTPException, status
+from sqlalchemy.orm import selectinload
+from sqlalchemy import select
+from fastapi import HTTPException, status, UploadFile
+from starlette.concurrency import run_in_threadpool
 
-from src.user.utils import hash_password
+from src.auth.service import CurrentUser, hash_password
+from src.config import settings
+from src.user.utils import process_profile_image, delete_profile_image
 from src.user.schemas import UserCreate, UserUpdate
 from src.article.models import Article
 from src.user.models import User
@@ -43,14 +48,16 @@ async def create_user(user:UserCreate, db_session) -> User:
     if existing_email:
         raise EmailTakenException
 
+    password = await hash_password(user.password)
     new_user = User(
-        username=user.username,
-        email=user.email.lower(),
-        password_hash=hash_password(user.password)
+        username = user.username,
+        email = user.email,
+        password_hash = password
     )
 
     db_session.add(new_user)
     await db_session.commit()
+    # refreshing attributes for eager loading
     await db_session.refresh(new_user, attribute_names=["articles"])
 
     return new_user
@@ -71,6 +78,7 @@ async def get_user(user_id: int, db_session) -> User:
     result = await db_session.execute(
         select(User)
         .where(User.id == user_id)
+        # Loading articles table because of async
         .options(selectinload(User.articles)
         ),
 )
@@ -103,9 +111,9 @@ async def get_users(db_session) -> Sequence[User]:
 async def get_user_articles(user_id: int, db_session)-> Sequence[Article]:
     result = await db_session.execute(
         select(Article)
-        .options(selectinload(User.articles))
+        .options(selectinload(Article.author))
         .where(Article.user_id == user_id)
-        .order_by(Article.date_posted.desc),
+        .order_by(Article.date_posted.desc()),
     )
     articles = result.scalars().all()
 
@@ -149,3 +157,75 @@ async def update_user(user: User, user_update: UserUpdate, db_session) -> User:
     return user
 
 
+async def upload_profile_picture(
+    file: UploadFile,
+    current_user: CurrentUser,
+    db_session,
+):
+
+    content = await file.read()
+
+    if len(content) > settings.max_upload_size_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"File too large. Maximum size is {settings.max_upload_size_bytes // (1024 * 1024)}MB",
+        )
+
+    try:
+        new_filename = await run_in_threadpool(
+            process_profile_image,
+            content,
+        )
+    except UnidentifiedImageError as err:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid image file. Please upload a valid image (JPEG, PNG, GIF, WebP).",
+        ) from err
+
+    # Upload to S3 (also runs in threadpool via async wrapper)
+    try:
+        await upload_profile_image(processed_bytes, new_filename)
+    except ClientError as err:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to upload image. Please try again.",
+        ) from err
+
+    old_filename = current_user.image_file
+
+    current_user.image_file = new_filename
+    await db_session.commit()
+    await db_session.refresh(current_user)
+
+    if old_filename:
+        await delete_profile_image(old_filename)
+
+    return current_user
+
+
+async def delete_user_picture(
+    user_id: int,
+    current_user: CurrentUser,
+    db_session,
+):
+    if current_user.id != user_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authorized to delete this user's picture",
+        )
+
+    old_filename = current_user.image_file
+
+    if old_filename is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No profile picture to delete",
+        )
+
+    current_user.image_file = None
+    await db_session.commit()
+    await db_session.refresh(current_user)
+
+    await delete_profile_image(old_filename)
+
+    return current_user
