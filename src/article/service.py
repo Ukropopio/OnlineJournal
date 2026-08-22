@@ -9,7 +9,7 @@ from src.article.schemas import ArticleCreate, ArticleUpdate
 from src.user.models import User
 
 
-async def create_article(article: ArticleCreate, curr_user:User, db_session) -> Article:
+async def create_article(article: ArticleCreate, curr_user: User, db_session) -> Article:
     new_article = models.Article(
         title=article.title,
         content=article.content,
@@ -40,12 +40,12 @@ async def get_article(article_id: int, db_session) -> Article:
     return article
 
 
-async def update_article(og_article: Article, new_article: ArticleUpdate, db_session):
+async def partial_update_article(og_article: Article, new_article: ArticleUpdate, db_session):
     update_data = new_article.model_dump(exclude_unset=True)
     for field, val in update_data.items():
         setattr(og_article, field, val)
 
     await db_session.commit()
-    await db_session.refresh(new_article, attribute_names=["author"])
+    await db_session.refresh(og_article, attribute_names=["author"])
 
     return og_article

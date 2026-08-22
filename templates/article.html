@@ -11,12 +11,12 @@
             <div class="flex-grow-1">
                 <div class="article-metadata mb-2">
                     <a class="me-2"
-                       href="{{ url_for('user_posts', user_id=article.author.id) }}">{{ article.author.username }}</a>
+                       href="{{ url_for('user_articles', user_id=article.author.id) }}">{{ article.author.username }}</a>
                     <small class="text-body-secondary">{{ article.date_posted.strftime("%B %d, %Y") }}</small>
                 </div>
                 <h2 class="article-title">{{ article.title }}</h2>
                 <p class="article-content">{{ article.content }}</p>
-                <div id="postActions" class="post-actions mt-3 pt-3 border-top d-none">
+                <div id="articleActions" class="article-actions mt-3 pt-3 border-top d-none">
                     <button type="button"
                             class="btn btn-outline-secondary me-1"
                             data-bs-toggle="modal"
@@ -44,9 +44,9 @@
                             data-bs-dismiss="modal"
                             aria-label="Close"></button>
                 </div>
-                <form id="editPostForm">
+                <form id="editArticleForm">
                     <div class="modal-body">
-                        <input type="hidden" name="post_id" value="{{ article.id }}">
+                        <input type="hidden" name="article_id" value="{{ article.id }}">
                         <div class="mb-3">
                             <label for="editTitle" class="form-label">Title</label>
                             <input type="text"
@@ -108,19 +108,19 @@
     import { getCurrentUser, getToken } from '/static/js/auth.js';
     import { getErrorMessage, showModal, hideModal } from '/static/js/utils.js';
 
-    const postId = {{ article.id }};
-    const postUserId = {{ article.user_id }};
+    const articleId = {{ article.id }};
+    const articleUserId = {{ article.user_id }};
 
     // Show edit/delete buttons only if current user owns this post
     async function checkOwnership() {
         const user = await getCurrentUser();
-        if (user && user.id === postUserId) {
-            document.getElementById('postActions').classList.remove('d-none');
+        if (user && user.id === articleUserId) {
+            document.getElementById('articleActions').classList.remove('d-none');
         }
     }
 
     // Edit Post Form Handler
-    const editForm = document.getElementById('editPostForm');
+    const editForm = document.getElementById('editArticleForm');
     editForm.addEventListener('submit', async (event) => {
         event.preventDefault();
 
@@ -128,17 +128,17 @@
         if (!token) { window.location.href = '/login'; return; }
 
         const formData = new FormData(editForm);
-        const postData = Object.fromEntries(formData.entries());
-        delete postData.post_id;
+        const articleData = Object.fromEntries(formData.entries());
+        delete articleData.article_id;
 
         try {
-            const response = await fetch(`/api/posts/${postId}`, {
+            const response = await fetch(`/api/articles/${articleId}`, {
                 method: 'PATCH',
                 headers: {
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${token}`,
                 },
-                body: JSON.stringify(postData),
+                body: JSON.stringify(articleData),
             });
 
             if (response.status === 401) { window.location.href = '/login'; return; }
@@ -179,7 +179,7 @@
         if (!token) { window.location.href = '/login'; return; }
 
         try {
-            const response = await fetch(`/api/posts/${postId}`, {
+            const response = await fetch(`/api/articles/${articleId}`, {
                 method: 'DELETE',
                 headers: { 'Authorization': `Bearer ${token}` },
             });

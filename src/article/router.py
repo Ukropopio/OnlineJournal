@@ -77,40 +77,7 @@ async def get_article(article_id: int, db_session: DbSession):
             status_code = status.HTTP_200_OK,
 
 )
-async def update_article(
-        article_id: int,
-        new_article: ArticleUpdate,
-        curr_user: CurrentUser,
-        db_session: DbSession
-):
-    og_article = await article_service.get_article(
-        article_id=article_id,
-        db_session=db_session,
-    )
-    if not og_article:
-        raise ArticleNotFoundException
-
-    if og_article.user_id != curr_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not authorized to update the article",
-        )
-
-    updated_article = await article_service.update_article(
-        og_article=og_article,
-        new_article=new_article,
-        db_session=db_session,
-    )
-    return updated_article
-
-
-@router.patch("/{article_id}",
-            response_model = ArticleResponse,
-            description="Get article by id)",
-            status_code = status.HTTP_200_OK,
-
-)
-async def partial_update_article(
+async def update_post_full(
         article_id: int,
         new_article: ArticleUpdate,
         curr_user: CurrentUser,
@@ -129,7 +96,39 @@ async def partial_update_article(
             detail="Not authorized to update the article",
         )
 
-    updated_article = await article_service.update_article(
+    og_article.title = new_article.title
+    og_article.content = new_article.content
+
+    await db_session.commit()
+    await db_session.refresh(og_article, attribute_names=["author"])
+    return og_article
+
+@router.patch("/{article_id}",
+            response_model = ArticleResponse,
+            description="Get article by id)",
+            status_code = status.HTTP_200_OK,
+
+)
+async def update_post_partial(
+        article_id: int,
+        new_article: ArticleUpdate,
+        curr_user: CurrentUser,
+        db_session: DbSession
+):
+    og_article = await article_service.get_article(
+        article_id=article_id,
+        db_session=db_session,
+    )
+    if not og_article:
+        raise ArticleNotFoundException
+
+    if og_article.user_id != curr_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authorized to update the article",
+        )
+
+    updated_article = await article_service.partial_update_article(
         og_article=og_article,
         new_article=new_article,
         db_session=db_session,

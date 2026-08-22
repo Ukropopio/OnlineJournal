@@ -92,6 +92,16 @@ async def account_page(request: Request):
         {"title": "Account"},
     )
 
+
+@app.get("/forgot-password", include_in_schema=False)
+async def forgot_password_page(request: Request):
+    return templates.TemplateResponse(
+        request,
+        "forgot_password.html",
+        {"title": "Forgot Password"},
+    )
+
+
 @app.get("/users/{user_id}/articles", include_in_schema=False, name="user_articles")
 async def user_articles_page(
     request: Request,
