@@ -50,14 +50,14 @@ async def create_article(article: ArticleCreate,curr_user: CurrentUser, db_sessi
 async def get_articles(
         db_session: DbSession,
         skip: Annotated[int,Query(ge=0)] = 0,
-        limit: Annotated[int, Query(ge=1, le=100)] = settings.posts_per_page,
+        limit: Annotated[int, Query(ge=1, le=100)] = settings.articles_per_page,
 ):
 
     articles = await article_service.get_articles(skip=skip, limit=limit, db_session=db_session)
-    if articles:
-        return articles
+    if not articles:
+        raise ArticleNotFoundException
 
-    raise ArticleNotFoundException
+    return articles
 
 
 @router.get("/{article_id}",
@@ -71,10 +71,10 @@ async def get_article(article_id: int, db_session: DbSession):
         article_id=article_id,
         db_session=db_session
     )
-    if article:
-        return article
+    if not article:
+        raise ArticleNotFoundException
 
-    raise ArticleNotFoundException
+    return article
 
 
 @router.put("/{article_id}",

@@ -31,7 +31,7 @@ class ArticleResponse(ArticleBase):
 
 
 class PaginatedArticleResponse(BaseModel):
-    posts: list[ArticleResponse]
+    articles: list[ArticleResponse]
     total: int
     skip: int
     limit: int

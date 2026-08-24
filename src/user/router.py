@@ -1,17 +1,22 @@
 import logging
 
-from fastapi import Depends, APIRouter, HTTPException, status, UploadFile
+from fastapi import Depends, APIRouter, HTTPException, status, UploadFile, BackgroundTasks
+from sqlalchemy import delete as sql_delete
 
-from src.auth.service import CurrentUser
+from src.auth.service import CurrentUser, verify_password, hash_password
+from src.auth import service as auth_service
+from src.config import settings
 from src.database import DbSession
 from src.article.router import UserNotFoundException
 from src.article.schemas import ArticleResponse
-from src.user.schemas import UserPublic, UserCreate, UserUpdate, UserPrivate
-from src.user import service
-
-from PIL import UnidentifiedImageError
+from src.user.models import PasswordResetToken
+from src.user.schemas import UserPublic, UserCreate, UserUpdate, UserPrivate, ForgotPasswordRequest, \
+    ResetPasswordRequest, ChangePasswordRequest
+from src.user import service as user_service
+from src.user.utils import send_email, send_password_reset_email
 
 from src.user.utils import delete_profile_image
+
 
 logger = logging.getLogger(__name__)
 
@@ -25,13 +30,66 @@ router = APIRouter()
     description="Create user",
 )
 async def create_user(user: UserCreate,db_session: DbSession):
-    new_user = await service.create_user(user=user, db_session=db_session)
+    new_user = await user_service.create_user(user=user, db_session=db_session)
     if new_user:
         return new_user
 
     raise HTTPException(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         detail="Internal server error")
+
+
+@router.post("/forgot-password", status_code=status.HTTP_202_ACCEPTED)
+async def forgot_password(
+    request_data: ForgotPasswordRequest,
+    background_tasks: BackgroundTasks,
+    db_session: DbSession,
+):
+    user = await user_service.get_by_email(user_email=request_data.email,db_session=db_session)
+
+    if user:
+        await user_service.restore_password(user=user, db_session=db_session,background_tasks=background_tasks)
+
+    return {
+        "message": "Check your email for password reset instructions.",
+    }
+
+
+@router.post("/reset-password", status_code=status.HTTP_200_OK)
+async def reset_password(
+    request_data: ResetPasswordRequest,
+    db_session: DbSession,
+):
+    await user_service.reset_password(request_data=request_data, db_session=db_session)
+
+    return {
+        "message": "Password reset successfully. You can now log in with your new password.",
+    }
+
+
+@router.patch("/me/password", status_code=status.HTTP_200_OK)
+async def change_password(
+    password_data:
+    ChangePasswordRequest,
+    current_user: CurrentUser,
+    db: DbSession,
+):
+    if not auth_service.verify_password(password_data.current_password, current_user.password_hashed):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Current password is incorrect",
+        )
+
+    current_user.password_hashed = await auth_service.hash_password(password_data.new_password)
+
+    await db.execute(
+        sql_delete(PasswordResetToken).where(
+            PasswordResetToken.user_id == current_user.id,
+        ),
+    )
+
+    await db.commit()
+    return {"message": "Password changed successfully"}
 
 
 @router.get(
@@ -41,7 +99,7 @@ async def create_user(user: UserCreate,db_session: DbSession):
     description="Get user by id",
 )
 async def get_user(user_id: int, db_session: DbSession):
-    user = await service.get_user(user_id=user_id, db_session=db_session)
+    user = await user_service.get_user(user_id=user_id, db_session=db_session)
     if user:
         return user
 
@@ -54,11 +112,13 @@ async def get_user(user_id: int, db_session: DbSession):
     status_code=status.HTTP_200_OK,
 )
 async def get_user_articles(user_id: int, db_session: DbSession):
-    user = await service.get_user(user_id=user_id, db_session=db_session)
+    user = await user_service.get_user(user_id=user_id, db_session=db_session)
     if not user:
         raise UserNotFoundException
 
-    articles = await service.get_user_articles(
+    articles = await user_service.get_user_articles(
+        skip=0,
+        limit=settings.articles_per_page,
         user_id=user_id,
         db_session=db_session,
     )
@@ -89,11 +149,11 @@ async def update_user(
             detail="Not authorized to update the user",
         )
 
-    user = await service.get_user(user_id=user_id, db_session=db_session)
+    user = await user_service.get_user(user_id=user_id, db_session=db_session)
     if not user:
         raise UserNotFoundException
 
-    updated_user = await service.update_user(
+    updated_user = await user_service.update_user(
         user=user,
         user_update=user_data,
         db_session=db_session,
@@ -117,7 +177,7 @@ async def delete_user(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Not authorized to update the user",
         )
-    user = await service.get_user(user_id=user_id, db_session=db_session)
+    user = await user_service.get_user(user_id=user_id, db_session=db_session)
     if not user:
         raise UserNotFoundException
 

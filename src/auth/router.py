@@ -26,7 +26,7 @@ async def login_for_access_token(
 
     if not user or not auth_service.verify_password(
             plain_password=form_data.password,
-            hashed_password=user.password_hash,
+            hashed_password=user.password_hashed,
     ):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -41,3 +41,5 @@ async def login_for_access_token(
 @router.get("/me", response_model=UserPrivate)
 async def get_current_user(current_user: CurrentUser):
     return current_user
+
+

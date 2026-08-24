@@ -1,10 +1,10 @@
-from datetime import datetime, timezone, UTC
-from tracemalloc import Statistic
+from __future__ import annotations
+
+from datetime import datetime, UTC
 
 from sqlalchemy import DateTime, ForeignKey, Integer, String, Text,Column
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from typing_extensions import TYPE_CHECKING
-from pwdlib import PasswordHash
 
 from src.database import Base
 
@@ -21,7 +21,7 @@ class User(Base):
         primary_key=True,
         index=True,
     )
-    password_hash: Mapped[str] = mapped_column(
+    password_hashed: Mapped[str] = mapped_column(
         String(100),
         nullable=False,
     )
@@ -44,7 +44,10 @@ class User(Base):
         back_populates="author",
         cascade="all, delete-orphan",
     )
-
+    reset_tokens: Mapped[list[PasswordResetToken]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
 
     @property
     def image_path(self) -> str:
@@ -52,3 +55,31 @@ class User(Base):
             return f"/media/profile_pics/{self.image}"
         return "/static/profile_pics/default.jpg"
 
+
+class PasswordResetToken(Base):
+    __tablename__ = "password_reset_tokens"
+
+    id: Mapped[int] = mapped_column(
+        Integer,
+        primary_key=True,
+        index=True
+    )
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id"),
+        nullable=False
+    )
+    token_hash: Mapped[str] = mapped_column(
+        String(64),
+        unique=True,
+        nullable=False
+    )
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+    )
+
+    user: Mapped[User] = relationship(back_populates="reset_tokens")

@@ -1,4 +1,6 @@
 import asyncio
+import hashlib
+import secrets
 from datetime import UTC, datetime, timedelta
 
 import jwt
@@ -27,20 +29,19 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/token")
 
 
 async def hash_password(password: str) -> str:
-    return await asyncio.to_thread(password_hash.hash(password))
+    return await asyncio.to_thread(password_hash.hash, password)
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     return password_hash.verify(plain_password, hashed_password)
 
 
-"""
 def generate_reset_token() -> str:
     return secrets.token_urlsafe(32)
 
 
 def hash_reset_token(token: str) -> str:
-    return hashlib.sha256(token.encode()).hexdigest()"""
+    return hashlib.sha256(token.encode()).hexdigest()
 
 
 def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
@@ -89,7 +90,7 @@ async def log_in(user_id:int) -> Token:
 async def get_current_user(
     token: Annotated[str, Depends(oauth2_scheme)],
     db_session: DbSession
-) -> User:
+):
     user_id = verify_access_token(token)
     if user_id is None:
         raise InvalidTokenException
@@ -99,9 +100,9 @@ async def get_current_user(
     except (TypeError, ValueError):
         raise InvalidTokenException
 
-    user = result = await db_session.execute(
+    result = await db_session.execute(
         select(User)
-        .where(User.id == user_id)
+        .where(User.id == user_id_int)
         # Eager loading articles table because of async
         .options(selectinload(User.articles)
         ),

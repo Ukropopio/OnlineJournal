@@ -1,28 +1,27 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, status
-from fastapi.templating import Jinja2Templates
-from fastapi.staticfiles import StaticFiles
-from fastapi.exceptions import RequestValidationError
 from fastapi.exception_handlers import (
     http_exception_handler,
     request_validation_exception_handler,
 )
+from fastapi.exceptions import RequestValidationError
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from src.config import settings
-from src.auth.router import router as auth_router
 from src.article import service as article_service
-from src.user import service as user_service
-from src.database import Base, engine, DbSession
-from src.user.router import router as user_router
 from src.article.router import router as article_router, ArticleNotFoundException, UserNotFoundException
+from src.auth.router import router as auth_router
+from src.config import settings
+from src.database import engine, DbSession
+from src.user import service as user_service
+from src.user.router import router as user_router
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+
     yield
 
     await engine.dispose()
@@ -40,7 +39,7 @@ templates = Jinja2Templates(directory = "../templates")
 @app.get("/", include_in_schema = True, name = "home")
 @app.get("/articles", include_in_schema = True, name = "articles")
 async def home(request: Request, db_session:DbSession):
-    articles = await article_service.get_articles(
+    page = await article_service.get_articles(
         skip=0,
         limit=settings.articles_per_page,
         db_session=db_session
@@ -49,11 +48,11 @@ async def home(request: Request, db_session:DbSession):
         request,
         "home.html",
         {
-            "articles": articles,
+            "articles": page.articles,
             "title": "Home",
             "limit": settings.articles_per_page,
-            "has_more":articles.has_more
-        },
+            "has_more":page.has_more
+        }
     )
 
 
@@ -73,7 +72,6 @@ async def article_page(
         "article.html",
         {"article": article, "title": title}
     )
-
 
 
 @app.get("/login", include_in_schema=False)
@@ -112,6 +110,17 @@ async def forgot_password_page(request: Request):
     )
 
 
+@app.get("/reset-password", include_in_schema=False)
+async def reset_password_page(request: Request):
+    response = templates.TemplateResponse(
+        request,
+        "reset_password.html",
+        {"title": "Reset Password"},
+    )
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
+
+
 @app.get("/users/{user_id}/articles", include_in_schema=False, name="user_articles")
 async def user_articles_page(
     request: Request,
@@ -122,11 +131,17 @@ async def user_articles_page(
     if not user:
         raise UserNotFoundException
 
-    articles = await user_service.get_user_articles(user_id=user_id, db_session=db_session)
+    page = await user_service.get_user_articles(skip=0, limit=settings.articles_per_page, user_id=user_id, db_session=db_session)
     return templates.TemplateResponse(
         request,
         "user_articles.html",
-        {"articles": articles,"user": user, "title": f"{user.username}'s articles"},
+        {
+            "articles": page.articles,
+            "user": user,
+            "title": f"{user.username}'s Posts",
+            "limit": settings.articles_per_page,
+            "has_more": page.has_more,
+        },
     )
 
 
@@ -158,7 +173,6 @@ async def validation_exc_handler(request: Request, exception:RequestValidationEr
 
     if request.url.path.startswith("/api"):
         await request_validation_exception_handler(request=request,exc=exception)
-
 
     return templates.TemplateResponse(
         request,

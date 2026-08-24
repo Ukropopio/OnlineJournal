@@ -12,12 +12,11 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
     )
 
+    database_url: str
+
     secret_key: SecretStr
     algorithm: str = "HS256"
     access_token_expire_minutes: int = 30
-
-    # 5 MB
-    max_upload_size_bytes: int = 5 * 1024 * 1024
 
     articles_per_page: int = 10
 
