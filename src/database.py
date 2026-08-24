@@ -4,18 +4,16 @@ from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase
 
+from src.config import settings
+
 
 # Define Base class for ORM models
 class Base(DeclarativeBase):
     pass
 
 
-DATABASE_URL = "sqlite+aiosqlite:///./blog.db"
-
 # Create synchronous database engine
-engine = create_async_engine(DATABASE_URL,
-                       connect_args={"check_same_thread": False},
-                       )
+engine = create_async_engine(settings.database_url)
 
 # Create session factory
 AsyncSessionLocal = async_sessionmaker(

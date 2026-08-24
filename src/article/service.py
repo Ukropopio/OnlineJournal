@@ -1,5 +1,3 @@
-from collections.abc import Sequence
-
 from sqlalchemy.orm import selectinload
 from sqlalchemy import select, func
 
@@ -21,8 +19,12 @@ async def create_article(article: ArticleCreate, curr_user: User, db_session) ->
     return new_article
 
 # TODO: For future, make an implementation using cursor and test
+# Also fastapi-pagination exists though
 async def get_articles(skip: int, limit: int, db_session) -> PaginatedArticleResponse:
-    count_result = await db_session.execute(select(func.count()).select_from(Article))
+    count_result = await db_session.execute(
+        select(func.count())
+        .select_from(Article)
+    )
     total = count_result.scalar() or 0
 
     result = await db_session.execute(
@@ -38,13 +40,12 @@ async def get_articles(skip: int, limit: int, db_session) -> PaginatedArticleRes
     has_more = skip + len(articles) < total
 
     return PaginatedArticleResponse(
-        posts=[ArticleResponse.model_validate(article) for article in articles],
+        articles=[ArticleResponse.model_validate(article) for article in articles],
         total=total,
         skip=skip,
         limit=limit,
         has_more=has_more,
     )
-
 
 
 async def get_article(article_id: int, db_session) -> Article:

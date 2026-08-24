@@ -1,22 +1,21 @@
 from collections.abc import Sequence
+from datetime import datetime, UTC, timedelta
 
 from PIL import UnidentifiedImageError
 from aiohttp import ClientError
-from pydantic import EmailStr
-#from typing import List
-
-from sqlalchemy.orm import selectinload
-from sqlalchemy import select, func
 from fastapi import HTTPException, status, UploadFile
+from pydantic import EmailStr
+from sqlalchemy import select, func, delete as sql_delete
+from sqlalchemy.orm import selectinload
 from starlette.concurrency import run_in_threadpool
 
-from src.article.schemas import PaginatedArticleResponse, ArticleResponse
-from src.auth.service import hash_password
-from src.config import settings
-from src.user.utils import process_profile_image, delete_profile_image
-from src.user.schemas import UserCreate, UserUpdate
 from src.article.models import Article
-from src.user.models import User
+from src.article.schemas import PaginatedArticleResponse, ArticleResponse
+from src.auth.service import hash_password, generate_reset_token, hash_reset_token
+from src.user.config import settings as user_settings, settings
+from src.user.models import User, PasswordResetToken
+from src.user.schemas import UserCreate, UserUpdate
+from src.user.utils import process_profile_image, delete_profile_image, send_password_reset_email
 
 
 NameTakenException = HTTPException(
@@ -26,6 +25,10 @@ NameTakenException = HTTPException(
 EmailTakenException = HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Only one email per account",
+        )
+InvalidResetTokenException = HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired reset token",
         )
 
 
@@ -54,7 +57,7 @@ async def create_user(user:UserCreate, db_session) -> User:
     new_user = User(
         username = user.username,
         email = user.email,
-        password_hash = password
+        password_hashed = password
     )
 
     db_session.add(new_user)
@@ -117,7 +120,7 @@ async def get_user_articles(
         limit,
         db_session
 ) -> PaginatedArticleResponse:
-    """Returns user's posts in descending order"""
+    """Returns user's articles in descending order"""
     count_result = await db_session.execute(
         select(func.count())
         .select_from(Article)
@@ -152,7 +155,7 @@ async def update_user(user: User, user_update: UserUpdate, db_session) -> User:
             and user_update.username != user.username
     ):
         name_query = await db_session.execute(
-            select(User).where(User.username.ilike(user.username))
+            select(User).where(User.username.ilike(user_update.username))
         )
         existing_name = name_query.scalars().first()
 
@@ -191,10 +194,10 @@ async def upload_profile_picture(
     """Updates user's profile picture"""
     content = await file.read()
 
-    if len(content) > settings.max_upload_size_bytes:
+    if len(content) > user_settings.max_upload_size_bytes:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"File too large. Maximum size is {settings.max_upload_size_bytes // (1024 * 1024)}MB",
+            detail=f"File too large. Maximum size is {user_settings.max_upload_size_bytes // (1024 * 1024)}MB",
         )
 
     try:
@@ -210,7 +213,8 @@ async def upload_profile_picture(
 
     # Upload to S3 (also runs in threadpool via async wrapper)
     try:
-        await upload_profile_image(processed_bytes, new_filename)
+        ...
+       # TODO await upload_profile_image(processed_bytes, new_filename)
     except ClientError as err:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -250,3 +254,69 @@ async def delete_user_picture(
     await delete_profile_image(old_filename)
 
     return current_user
+
+
+async def restore_password(user: User, db_session, background_tasks):
+    await db_session.execute(
+        sql_delete(PasswordResetToken).where(
+            PasswordResetToken.user_id == user.id,
+        ),
+    )
+
+    token = generate_reset_token()
+    token_hash = hash_reset_token(token)
+    expires_at = datetime.now(UTC) + timedelta(
+        minutes=settings.reset_token_expire_minutes,
+    )
+
+    reset_token = PasswordResetToken(
+        user_id=user.id,
+        token_hash=token_hash,
+        expires_at=expires_at,
+    )
+    db_session.add(reset_token)
+    await db_session.commit()
+
+    background_tasks.add_task(
+        send_password_reset_email,
+        to_email=user.email,
+        username=user.username,
+        token=token,
+    )
+
+
+async def reset_password(request_data,db_session):
+    token_hash = hash_reset_token(request_data.token)
+
+    result = await db_session.execute(
+        select(PasswordResetToken).where(
+            PasswordResetToken.token_hash == token_hash,
+        ),
+    )
+    reset_token = result.scalars().first()
+
+    if not reset_token:
+        raise InvalidResetTokenException
+
+    if reset_token.expires_at < datetime.now(UTC):
+        await db_session.delete(reset_token)
+        await db_session.commit()
+        raise InvalidResetTokenException
+
+    result = await db_session.execute(
+        select(User).where(User.id == reset_token.user_id),
+    )
+    user = result.scalars().first()
+
+    if not user:
+        raise InvalidResetTokenException
+
+    user.password_hashed = await hash_password(request_data.new_password)
+
+    await db_session.execute(
+        sql_delete(PasswordResetToken).where(
+            PasswordResetToken.user_id == user.id,
+        ),
+    )
+
+    await db_session.commit()
