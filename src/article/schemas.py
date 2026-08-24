@@ -28,3 +28,11 @@ class ArticleResponse(ArticleBase):
     user_id: int
     date_posted: datetime
     author: UserPublic
+
+
+class PaginatedArticleResponse(BaseModel):
+    posts: list[ArticleResponse]
+    total: int
+    skip: int
+    limit: int
+    has_more: bool

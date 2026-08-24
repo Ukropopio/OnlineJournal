@@ -1,11 +1,11 @@
 from collections.abc import Sequence
 
 from sqlalchemy.orm import selectinload
-from sqlalchemy import select
+from sqlalchemy import select, func
 
 from src.article import models
 from src.article.models import Article
-from src.article.schemas import ArticleCreate, ArticleUpdate
+from src.article.schemas import ArticleCreate, ArticleUpdate, PaginatedArticleResponse, ArticleResponse
 from src.user.models import User
 
 
@@ -20,14 +20,31 @@ async def create_article(article: ArticleCreate, curr_user: User, db_session) ->
     await db_session.refresh(new_article, attribute_names=["author"])
     return new_article
 
+# TODO: For future, make an implementation using cursor and test
+async def get_articles(skip: int, limit: int, db_session) -> PaginatedArticleResponse:
+    count_result = await db_session.execute(select(func.count()).select_from(Article))
+    total = count_result.scalar() or 0
 
-async def get_articles(db_session) -> Sequence[Article]:
     result = await db_session.execute(
         select(models.Article)
-        .options(selectinload(Article.author)),
+        .options(selectinload(Article.author))
+        .order_by(Article.date_posted.desc())
+        .offset(skip)
+        .limit(limit),
     )
-    article = result.scalars().all()
-    return article
+
+    articles = result.scalars().all()
+
+    has_more = skip + len(articles) < total
+
+    return PaginatedArticleResponse(
+        posts=[ArticleResponse.model_validate(article) for article in articles],
+        total=total,
+        skip=skip,
+        limit=limit,
+        has_more=has_more,
+    )
+
 
 
 async def get_article(article_id: int, db_session) -> Article:

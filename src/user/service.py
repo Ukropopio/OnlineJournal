@@ -6,11 +6,12 @@ from pydantic import EmailStr
 #from typing import List
 
 from sqlalchemy.orm import selectinload
-from sqlalchemy import select
+from sqlalchemy import select, func
 from fastapi import HTTPException, status, UploadFile
 from starlette.concurrency import run_in_threadpool
 
-from src.auth.service import CurrentUser, hash_password
+from src.article.schemas import PaginatedArticleResponse, ArticleResponse
+from src.auth.service import hash_password
 from src.config import settings
 from src.user.utils import process_profile_image, delete_profile_image
 from src.user.schemas import UserCreate, UserUpdate
@@ -29,6 +30,7 @@ EmailTakenException = HTTPException(
 
 
 async def create_user(user:UserCreate, db_session) -> User:
+    """Creates a new user"""
     name_query = await db_session.execute(
         select(User).where(
             User.username.ilike(user.username)
@@ -78,7 +80,6 @@ async def get_user(user_id: int, db_session) -> User:
     result = await db_session.execute(
         select(User)
         .where(User.id == user_id)
-        # Loading articles table because of async
         .options(selectinload(User.articles)
         ),
 )
@@ -87,7 +88,7 @@ async def get_user(user_id: int, db_session) -> User:
 
 
 async def get_by_email(user_email: EmailStr, db_session):
-    # Look up user by email (case-insensitive)
+    """Look up user by email (case-insensitive)"""
     # Note: OAuth2PasswordRequestForm uses "username" field, but we treat it as email
     result = await db_session.execute(
         select(User)
@@ -99,6 +100,7 @@ async def get_by_email(user_email: EmailStr, db_session):
 
 
 async def get_users(db_session) -> Sequence[User]:
+    """Returns all users from db"""
     result = await db_session.execute(
         select(User)
         .options(selectinload(User.articles)),
@@ -108,19 +110,43 @@ async def get_users(db_session) -> Sequence[User]:
     return users
 
 
-async def get_user_articles(user_id: int, db_session)-> Sequence[Article]:
+# TODO: For future, make an implementation using cursor and test
+async def get_user_articles(
+        user_id: int,
+        skip: int,
+        limit,
+        db_session
+) -> PaginatedArticleResponse:
+    """Returns user's posts in descending order"""
+    count_result = await db_session.execute(
+        select(func.count())
+        .select_from(Article)
+    )
+    total = count_result.scalar() or 0
+
     result = await db_session.execute(
         select(Article)
         .options(selectinload(Article.author))
         .where(Article.user_id == user_id)
-        .order_by(Article.date_posted.desc()),
+        .order_by(Article.date_posted.desc())
+        .offset(skip)
+        .limit(limit),
     )
     articles = result.scalars().all()
 
-    return articles
+    has_more = skip + len(articles) < total
+
+    return PaginatedArticleResponse(
+        articles=[ArticleResponse.model_validate(article) for article in articles],
+        total=total,
+        skip=skip,
+        limit=limit,
+        has_more=has_more,
+    )
 
 
 async def update_user(user: User, user_update: UserUpdate, db_session) -> User:
+    """Updates user with given data"""
     if (
             user_update.username is not None
             and user_update.username != user.username
@@ -159,10 +185,10 @@ async def update_user(user: User, user_update: UserUpdate, db_session) -> User:
 
 async def upload_profile_picture(
     file: UploadFile,
-    current_user: CurrentUser,
+    current_user,
     db_session,
 ):
-
+    """Updates user's profile picture"""
     content = await file.read()
 
     if len(content) > settings.max_upload_size_bytes:
@@ -204,16 +230,10 @@ async def upload_profile_picture(
 
 
 async def delete_user_picture(
-    user_id: int,
-    current_user: CurrentUser,
+    current_user,
     db_session,
 ):
-    if current_user.id != user_id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not authorized to delete this user's picture",
-        )
-
+    """Deletes user's profile picture"""
     old_filename = current_user.image_file
 
     if old_filename is None:
@@ -222,6 +242,7 @@ async def delete_user_picture(
             detail="No profile picture to delete",
         )
 
+    # Changes to default value
     current_user.image_file = None
     await db_session.commit()
     await db_session.refresh(current_user)

@@ -32,7 +32,6 @@ class UserPrivate(UserPublic):
 class UserUpdate(BaseModel):
     username: Annotated[str | None, Field(default=None, min_length=1, max_length=42)]
     email: Annotated[EmailStr | None, Field(default=None, min_length=1, max_length=100)]
-    image: Annotated[str | None, Field(default=None, min_length=1, max_length=100)]
 
 
 
