@@ -10,6 +10,7 @@ from fastapi.exception_handlers import (
 )
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from src.config import settings
 from src.auth.router import router as auth_router
 from src.article import service as article_service
 from src.user import service as user_service
@@ -39,11 +40,20 @@ templates = Jinja2Templates(directory = "../templates")
 @app.get("/", include_in_schema = True, name = "home")
 @app.get("/articles", include_in_schema = True, name = "articles")
 async def home(request: Request, db_session:DbSession):
-    articles = await article_service.get_articles(db_session=db_session)
+    articles = await article_service.get_articles(
+        skip=0,
+        limit=settings.articles_per_page,
+        db_session=db_session
+    )
     return templates.TemplateResponse(
         request,
         "home.html",
-        {"articles": articles, "title": "Home"}
+        {
+            "articles": articles,
+            "title": "Home",
+            "limit": settings.articles_per_page,
+            "has_more":articles.has_more
+        },
     )
 
 

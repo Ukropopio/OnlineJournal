@@ -5,13 +5,15 @@ import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from pwdlib import PasswordHash
+from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 from typing_extensions import Annotated
 
 from src.auth.schemas import Token
 from src.config import settings
 from src.database import DbSession
-from src.user import models
-from src.user.service import get_user
+from src.user.models import User
+
 
 InvalidTokenException = HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -87,7 +89,7 @@ async def log_in(user_id:int) -> Token:
 async def get_current_user(
     token: Annotated[str, Depends(oauth2_scheme)],
     db_session: DbSession
-) -> models.User:
+) -> User:
     user_id = verify_access_token(token)
     if user_id is None:
         raise InvalidTokenException
@@ -97,7 +99,14 @@ async def get_current_user(
     except (TypeError, ValueError):
         raise InvalidTokenException
 
-    user = await get_user(user_id=user_id_int,db_session=db_session)
+    user = result = await db_session.execute(
+        select(User)
+        .where(User.id == user_id)
+        # Eager loading articles table because of async
+        .options(selectinload(User.articles)
+        ),
+)
+    user = result.scalars().first()
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -107,4 +116,4 @@ async def get_current_user(
     return user
 
 
-CurrentUser = Annotated[models.User, Depends(get_current_user)]
+CurrentUser = Annotated[User, Depends(get_current_user)]

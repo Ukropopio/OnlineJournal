@@ -11,7 +11,7 @@ from src.user import service
 
 from PIL import UnidentifiedImageError
 
-
+from src.user.utils import delete_profile_image
 
 logger = logging.getLogger(__name__)
 
@@ -47,6 +47,7 @@ async def get_user(user_id: int, db_session: DbSession):
 
     raise UserNotFoundException
 
+
 @router.get(
     "/{user_id}/articles",
     response_model=list[ArticleResponse],
@@ -57,7 +58,10 @@ async def get_user_articles(user_id: int, db_session: DbSession):
     if not user:
         raise UserNotFoundException
 
-    articles = await service.get_user_articles(user_id=user_id, db_session=db_session)
+    articles = await service.get_user_articles(
+        user_id=user_id,
+        db_session=db_session,
+    )
     if not articles:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -103,7 +107,11 @@ async def update_user(
     status_code=status.HTTP_204_NO_CONTENT,
     description="Get user by id",
 )
-async def delete_user(user_id: int, curr_user:CurrentUser, db_session: DbSession):
+async def delete_user(
+        user_id: int,
+        curr_user:CurrentUser,
+        db_session: DbSession
+):
     if user_id != curr_user.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -113,8 +121,13 @@ async def delete_user(user_id: int, curr_user:CurrentUser, db_session: DbSession
     if not user:
         raise UserNotFoundException
 
+    old_file = user.image
+
     await db_session.delete(user)
     await db_session.commit()
+
+    if old_file:
+        await delete_profile_image(old_file)
 
 
 @router.patch("/{user_id}/picture", response_model=UserPrivate)
@@ -130,7 +143,12 @@ async def upload_profile_picture(
             detail="Not authorized to update this user's picture",
         )
 
-    updated_user = await upload_profile_picture(user_id=user_id, file=file, current_user=current_user, db_session=db_session)
+    updated_user = await upload_profile_picture(
+        user_id=user_id,
+        file=file,
+        current_user=current_user,
+        db_session=db_session,
+    )
     return updated_user
 
 
@@ -146,18 +164,9 @@ async def delete_user_picture(
             detail="Not authorized to delete this user's picture",
         )
 
-    old_filename = current_user.image_file
-
-    if old_filename is None:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="No profile picture to delete",
-        )
-
-    current_user.image_file = None
-    await db_session.commit()
-    await db_session.refresh(current_user)
-
-    await delete_profile_image(old_filename)
-
-    return current_user
+    updated_user = await delete_user_picture(
+        user_id=user_id,
+        current_user=current_user,
+        db_session=db_session
+    )
+    return updated_user

@@ -1,10 +1,11 @@
 import logging
-from typing import List
+from typing import List, Annotated
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, status, Query
 
-from src.article.schemas import ArticleResponse, ArticleCreate, ArticleUpdate
+from src.article.schemas import ArticleResponse, ArticleCreate, ArticleUpdate, PaginatedArticleResponse
 from src.auth.service import CurrentUser
+from src.config import settings
 from src.database import DbSession
 from src.article import service as article_service
 
@@ -42,12 +43,17 @@ async def create_article(article: ArticleCreate,curr_user: CurrentUser, db_sessi
 
 @router.get(
     "",
-    response_model = List[ArticleResponse],
+    response_model = PaginatedArticleResponse,
     description="Get articles)",
     status_code = status.HTTP_200_OK,
 )
-async def get_articles(db_session: DbSession):
-    articles = await article_service.get_articles(db_session=db_session)
+async def get_articles(
+        db_session: DbSession,
+        skip: Annotated[int,Query(ge=0)] = 0,
+        limit: Annotated[int, Query(ge=1, le=100)] = settings.posts_per_page,
+):
+
+    articles = await article_service.get_articles(skip=skip, limit=limit, db_session=db_session)
     if articles:
         return articles
 
