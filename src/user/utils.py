@@ -2,21 +2,19 @@ import uuid
 from email.message import EmailMessage
 from io import BytesIO
 from pathlib import Path
-from pickletools import optimize
 
-from PIL import Image, ImageOps
 import aiosmtplib
+import boto3
+from PIL import Image, ImageOps
 from fastapi.templating import Jinja2Templates
 from starlette.concurrency import run_in_threadpool
 
+from src.config import settings
 from src.user.config import settings as user_settings
-
 
 TEMPLATES_DIR = Path(__file__).resolve().parent.parent.parent / "templates"
 
 templates = Jinja2Templates(directory=TEMPLATES_DIR)
-
-PROFILE_PICS_DIR = Path("media/profile_pics")
 
 
 async def send_email(
@@ -73,7 +71,7 @@ The Korobka Team
     )
 
 
-def process_profile_image(content: bytes) -> str:
+def process_profile_image(content: bytes) -> tuple[bytes, str]:
     with Image.open(BytesIO(content)) as og:
         img = ImageOps.exif_transpose(og)
 
@@ -83,13 +81,51 @@ def process_profile_image(content: bytes) -> str:
             img = img.convert("RGB")
 
         filename = f"{uuid.uuid4().hex}.jpg"
-        filepath = PROFILE_PICS_DIR / filename
 
-        PROFILE_PICS_DIR.mkdir(parents=True, exist_ok=True)
+        output = BytesIO()
 
-        img.save(filepath, "JPEG", quality=85, optimize=True)
+        img.save(output, "JPEG", quality=85, optimize=True)
+        output.seek(0)
 
-    return filename
+    return output.read(), filename
+
+
+def _get_s3_client():
+    return boto3.client(
+        "s3",
+        region_name=settings.s3_region,
+        aws_access_key_id=(
+            settings.s3_access_key.get_secret_value()
+            if settings.s3_access_key
+            else None
+        ),
+        aws_secret_access_key=(
+            settings.s3_secret_access_key.get_secret_value()
+            if settings.s3_secret_access_key
+            else None
+        ),
+        endpoint_url=settings.s3_endpoint_url,
+    )
+
+
+def _upload_to_s3(file_bytes: bytes, key: str) -> None:
+    s3 = _get_s3_client()
+    s3.upload_fileobj(
+        BytesIO(file_bytes),
+        settings.s3_bucket_name,
+        key,
+        ExtraArgs={"ContentType": "image/jpeg"},
+    )
+
+
+def _delete_from_s3(key: str) -> None:
+    s3 = _get_s3_client()
+    s3.delete_object(Bucket=settings.s3_bucket_name, Key=key)
+
+
+async def upload_profile_image(file_bytes: bytes, filename: str) -> None:
+    key = f"profile_pics/{filename}"
+    await run_in_threadpool(_upload_to_s3, file_bytes, key)
 
 
 async def delete_profile_image(filename: str | None) -> None:

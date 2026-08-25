@@ -18,6 +18,13 @@ class Settings(BaseSettings):
     algorithm: str = "HS256"
     access_token_expire_minutes: int = 30
 
+    # S3 Configuration
+    s3_bucket_name: str
+    s3_region: str = "eu-north-1"
+    s3_access_key: SecretStr | None = None
+    s3_secret_access_key: SecretStr | None = None
+    s3_endpoint_url: str | None = None
+
     articles_per_page: int = 10
 
 
