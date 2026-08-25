@@ -1,10 +1,9 @@
 from datetime import datetime
-from typing_extensions import Annotated
 
 from pydantic import BaseModel, Field, ConfigDict
+from typing_extensions import Annotated
 
 from src.user.schemas import UserPublic
-
 
 
 class ArticleBase(BaseModel):

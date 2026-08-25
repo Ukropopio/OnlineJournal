@@ -15,8 +15,7 @@ from src.auth.service import hash_password, generate_reset_token, hash_reset_tok
 from src.user.config import settings as user_settings, settings
 from src.user.models import User, PasswordResetToken
 from src.user.schemas import UserCreate, UserUpdate
-from src.user.utils import process_profile_image, delete_profile_image, send_password_reset_email,upload_profile_image
-
+from src.user.utils import process_profile_image, delete_profile_image, send_password_reset_email, upload_profile_image
 
 NameTakenException = HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

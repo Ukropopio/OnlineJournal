@@ -1,7 +1,6 @@
 import logging
 
 from fastapi import (
-    Depends,
     APIRouter,
     HTTPException,
     status,
@@ -10,12 +9,13 @@ from fastapi import (
 )
 from sqlalchemy import delete as sql_delete
 
-from src.auth.service import CurrentUser, verify_password, hash_password
-from src.auth import service as auth_service
-from src.config import settings
-from src.database import DbSession
 from src.article.router import UserNotFoundException
 from src.article.schemas import ArticleResponse
+from src.auth import service as auth_service
+from src.auth.service import CurrentUser
+from src.config import settings
+from src.database import DbSession
+from src.user import service as user_service
 from src.user.models import PasswordResetToken
 from src.user.schemas import (
     UserPublic,
@@ -26,17 +26,9 @@ from src.user.schemas import (
     ResetPasswordRequest,
     ChangePasswordRequest
 )
-from src.user import service as user_service
 from src.user.utils import (
-    send_email,
-    send_password_reset_email,
-    delete_profile_image,
-    upload_profile_image
+    delete_profile_image
 )
-
-
-from botocore.exceptions import ClientError
-
 
 logger = logging.getLogger(__name__)
 

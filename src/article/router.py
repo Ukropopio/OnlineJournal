@@ -1,14 +1,13 @@
 import logging
-from typing import List, Annotated
+from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, status, Query
 
+from src.article import service as article_service
 from src.article.schemas import ArticleResponse, ArticleCreate, ArticleUpdate, PaginatedArticleResponse
 from src.auth.service import CurrentUser
 from src.config import settings
 from src.database import DbSession
-from src.article import service as article_service
-
 
 logger = logging.getLogger(__name__)
 

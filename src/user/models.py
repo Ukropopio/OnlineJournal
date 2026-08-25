@@ -2,13 +2,12 @@ from __future__ import annotations
 
 from datetime import datetime, UTC
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text,Column
+from sqlalchemy import DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from typing_extensions import TYPE_CHECKING
 
-from src.database import Base
 from src.config import settings
-
+from src.database import Base
 
 if TYPE_CHECKING:
     from src.article.models import Article

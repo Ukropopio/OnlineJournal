@@ -1,8 +1,4 @@
-from fastapi import HTTPException, status
-from typing import Optional
-from uuid import uuid4, UUID
-
-from pydantic import BaseModel, Field, EmailStr, field_validator, ConfigDict
+from pydantic import BaseModel, Field, EmailStr, ConfigDict
 from typing_extensions import Annotated
 
 
