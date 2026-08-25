@@ -1,8 +1,9 @@
-
 import sys
 import asyncio
+from importlib import reload
+
 import uvicorn
-from fastapi import FastAPI
+
 
 # 1. Apply the policy immediately at the top of the file
 if sys.platform == "win32":

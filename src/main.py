@@ -1,3 +1,5 @@
+import asyncio
+import sys
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, status
@@ -30,8 +32,6 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(lifespan=lifespan)
 
 app.mount("/static", StaticFiles(directory = "../static"), name="static")
-
-#app.mount("/media", StaticFiles(directory="../media"), name = "media")
 
 templates = Jinja2Templates(directory = "../templates")
 
@@ -189,3 +189,7 @@ async def validation_exc_handler(request: Request, exception:RequestValidationEr
 app.include_router(article_router, prefix="/api/articles",tags=["articles"])
 app.include_router(user_router, prefix="/api/users",tags=["users"])
 app.include_router(auth_router, prefix="/api/auth",tags=["authorization"])
+
+if __name__ == "__main__":
+    if sys.platform == "win32":
+        asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())

@@ -1,6 +1,13 @@
 import logging
 
-from fastapi import Depends, APIRouter, HTTPException, status, UploadFile, BackgroundTasks
+from fastapi import (
+    Depends,
+    APIRouter,
+    HTTPException,
+    status,
+    UploadFile,
+    BackgroundTasks
+)
 from sqlalchemy import delete as sql_delete
 
 from src.auth.service import CurrentUser, verify_password, hash_password
@@ -10,12 +17,25 @@ from src.database import DbSession
 from src.article.router import UserNotFoundException
 from src.article.schemas import ArticleResponse
 from src.user.models import PasswordResetToken
-from src.user.schemas import UserPublic, UserCreate, UserUpdate, UserPrivate, ForgotPasswordRequest, \
-    ResetPasswordRequest, ChangePasswordRequest
+from src.user.schemas import (
+    UserPublic,
+    UserCreate,
+    UserUpdate,
+    UserPrivate,
+    ForgotPasswordRequest,
+    ResetPasswordRequest,
+    ChangePasswordRequest
+)
 from src.user import service as user_service
-from src.user.utils import send_email, send_password_reset_email
+from src.user.utils import (
+    send_email,
+    send_password_reset_email,
+    delete_profile_image,
+    upload_profile_image
+)
 
-from src.user.utils import delete_profile_image
+
+from botocore.exceptions import ClientError
 
 
 logger = logging.getLogger(__name__)
@@ -203,8 +223,7 @@ async def upload_profile_picture(
             detail="Not authorized to update this user's picture",
         )
 
-    updated_user = await upload_profile_picture(
-        user_id=user_id,
+    updated_user = await user_service.upload_profile_picture(
         file=file,
         current_user=current_user,
         db_session=db_session,
