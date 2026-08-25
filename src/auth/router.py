@@ -6,10 +6,9 @@ from fastapi.security import OAuth2PasswordRequestForm
 from src.auth import service as auth_service
 from src.auth.schemas import Token
 from src.auth.service import CurrentUser
+from src.database import DbSession
 from src.user import service as user_service
 from src.user.schemas import UserPrivate
-from src.database import DbSession
-
 
 router = APIRouter()
 

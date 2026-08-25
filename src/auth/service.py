@@ -16,7 +16,6 @@ from src.config import settings
 from src.database import DbSession
 from src.user.models import User
 
-
 InvalidTokenException = HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired token",

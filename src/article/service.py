@@ -1,5 +1,5 @@
-from sqlalchemy.orm import selectinload
 from sqlalchemy import select, func
+from sqlalchemy.orm import selectinload
 
 from src.article import models
 from src.article.models import Article
