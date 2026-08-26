@@ -1,5 +1,4 @@
 import asyncio
-import os
 import pathlib
 import sys
 from contextlib import asynccontextmanager
@@ -30,17 +29,17 @@ async def lifespan(_app: FastAPI):
 
     await engine.dispose()
 
-path = pathlib.Path(__file__).parent.parent
+path = pathlib.Path(__file__).resolve().parent.parent
 
 app = FastAPI(lifespan=lifespan)
 
-app.mount('/static', StaticFiles(directory=os.path.join(path, 'static')), name='static')
-
-templates = Jinja2Templates(directory = "templates")
+app.mount('/static', StaticFiles(directory=str(path / 'static')), name='static')
 
 
-@app.get("/", include_in_schema = True, name = "home")
-@app.get("/articles", include_in_schema = True, name = "articles")
+templates = Jinja2Templates(directory=str(path / "templates"))
+
+@app.get("/", include_in_schema = False, name = "home")
+@app.get("/articles", include_in_schema = False, name = "articles")
 async def home(request: Request, db_session:DbSession):
     page = await article_service.get_articles(
         skip=0,
@@ -152,7 +151,7 @@ async def user_articles_page(
 async def general_http_exc_handler(request: Request, exception: StarletteHTTPException):
 
     if request.url.path.startswith("/api"):
-        await http_exception_handler(request=request,exc=exception)
+        return await http_exception_handler(request=request,exc=exception)
 
     msg = (
         exception.detail
@@ -175,7 +174,7 @@ async def general_http_exc_handler(request: Request, exception: StarletteHTTPExc
 async def validation_exc_handler(request: Request, exception:RequestValidationError):
 
     if request.url.path.startswith("/api"):
-        await request_validation_exception_handler(request=request,exc=exception)
+       return await request_validation_exception_handler(request=request,exc=exception)
 
     return templates.TemplateResponse(
         request,

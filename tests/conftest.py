@@ -1,5 +1,4 @@
 import sys
-import os
 from collections.abc import AsyncGenerator
 
 from httpx import AsyncClient, ASGITransport
@@ -8,7 +7,7 @@ from starlette.config import environ
 environ["DATABASE_URL"] = (
     "postgresql+psycopg://bloguser:password@localhost/test_db"
 )
-environ["S3_BUCKET_NAME"] = "super-secret-test-bucket"
+environ["S3_BUCKET_NAME"] = "test-bucket"
 environ["SECRET_KEY"] = "test-secret-key-for-testing-only"
 
 environ["S3_ACCESS_KEY_ID"] = "testing"
@@ -46,6 +45,8 @@ def test_engine():
 
 @pytest.fixture(scope="session", autouse=True)
 def init_asyncio_reactor():
+    """Specifying event loop policy for windows only"""
+    #IDONTUSEARCHBTWBYTHEWAY
     if sys.platform == 'win32':
         if sys.version_info >= (3, 8):
             import asyncio
@@ -95,6 +96,7 @@ async def db_session(
 def mocked_aws():
     with mock_aws():
         s3 = boto3.client("s3", region_name="eu-north-1")
+        # We need to specify LocationConstraint when region is not us-east-1
         s3.create_bucket(
             Bucket=environ["S3_BUCKET_NAME"],
             CreateBucketConfiguration={
@@ -148,7 +150,7 @@ async def login_user(
     password: str = "testpassword123",
 ) -> str:
     response = await client.post(
-        "/api/users/token",
+        "/api/auth/token",
         data={
             "username": email,
             "password": password,
