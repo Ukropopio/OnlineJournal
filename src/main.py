@@ -1,4 +1,6 @@
 import asyncio
+import os
+import pathlib
 import sys
 from contextlib import asynccontextmanager
 
@@ -28,12 +30,13 @@ async def lifespan(_app: FastAPI):
 
     await engine.dispose()
 
+path = pathlib.Path(__file__).parent.parent
 
 app = FastAPI(lifespan=lifespan)
 
-app.mount("/static", StaticFiles(directory = "../static"), name="static")
+app.mount('/static', StaticFiles(directory=os.path.join(path, 'static')), name='static')
 
-templates = Jinja2Templates(directory = "../templates")
+templates = Jinja2Templates(directory = "templates")
 
 
 @app.get("/", include_in_schema = True, name = "home")
