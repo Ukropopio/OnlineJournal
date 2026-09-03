@@ -87,6 +87,30 @@ async def test_upload_profile_picture(client: AsyncClient, mocked_aws):
 
 
 @pytest.mark.anyio
+async def test_get_user_articles_pagination(client: AsyncClient):
+    user = await create_test_user(client)
+    token = await login_user(client)
+    headers = auth_header(token)
+
+    for i in range(3):
+        response = await client.post(
+            "/api/articles",
+            json={"title": f"User post {i}", "content": f"Content {i}"},
+            headers=headers,
+        )
+        assert response.status_code == 201
+
+    response = await client.get(f"/api/users/{user['id']}/articles?skip=1&limit=1")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["total"] == 3
+    assert data["skip"] == 1
+    assert data["limit"] == 1
+    assert len(data["articles"]) == 1
+    assert data["has_more"] is True
+
+
+@pytest.mark.anyio
 async def test_forgot_password_sends_email(client: AsyncClient):
     await create_test_user(client)
 

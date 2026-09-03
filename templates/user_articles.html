@@ -68,6 +68,7 @@
   }
 
   async function loadMoreArticles() {
+    if (!hasMore) return;
     loadMoreBtn.disabled = true;
     loadMoreBtn.textContent = 'Loading...';
 

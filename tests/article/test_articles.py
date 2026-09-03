@@ -93,6 +93,37 @@ async def test_update_post_success(client: AsyncClient):
 
 
 @pytest.mark.anyio
+async def test_put_post_requires_full_body(client: AsyncClient):
+    await create_test_user(client)
+    token = await login_user(client)
+    headers = auth_header(token)
+
+    response = await client.post(
+        "/api/articles",
+        json={"title": "Original Title", "content": "Original content"},
+        headers=headers,
+    )
+    post_id = response.json()["id"]
+
+    partial = await client.put(
+        f"/api/articles/{post_id}",
+        json={"title": "Only title"},
+        headers=headers,
+    )
+    assert partial.status_code == 422
+
+    full = await client.put(
+        f"/api/articles/{post_id}",
+        json={"title": "Replaced Title", "content": "Replaced content"},
+        headers=headers,
+    )
+    assert full.status_code == 200
+    data = full.json()
+    assert data["title"] == "Replaced Title"
+    assert data["content"] == "Replaced content"
+
+
+@pytest.mark.anyio
 async def test_update_post_wrong_user(client: AsyncClient):
     await create_test_user(client, username="user1", email="user1@example.com")
     token1 = await login_user(client, email="user1@example.com")

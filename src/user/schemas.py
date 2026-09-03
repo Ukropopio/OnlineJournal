@@ -3,7 +3,7 @@ from typing_extensions import Annotated
 
 
 class UserBase(BaseModel):
-    username: str
+    username: Annotated[str, Field(min_length=1, max_length=50)]
     email: EmailStr
 
 
@@ -26,7 +26,7 @@ class UserPrivate(UserPublic):
 
 
 class UserUpdate(BaseModel):
-    username: Annotated[str | None, Field(default=None, min_length=1, max_length=42)]
+    username: Annotated[str | None, Field(default=None, min_length=1, max_length=50)]
     email: Annotated[EmailStr | None, Field(default=None, min_length=1, max_length=100)]
 
 

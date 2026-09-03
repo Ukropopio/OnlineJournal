@@ -2,7 +2,7 @@ from collections.abc import Sequence
 from datetime import datetime, UTC, timedelta
 
 from PIL import UnidentifiedImageError
-from aiohttp import ClientError
+from botocore.exceptions import ClientError
 from fastapi import HTTPException, status, UploadFile
 from pydantic import EmailStr
 from sqlalchemy import select, func, delete as sql_delete
@@ -55,9 +55,14 @@ async def create_user(user:UserCreate, db_session) -> User:
     password = await hash_password(user.password)
     new_user = User(
         username = user.username,
-        email = user.email,
+        email = user.email.lower(),
         password_hashed = password
     )
+    # #region agent log
+    import json, time
+    with open(r"c:\Users\Ukroppio\PycharmProjects\OnlineJournal\debug-1def58.log", "a", encoding="utf-8") as _f:
+        _f.write(json.dumps({"sessionId": "1def58", "runId": "post-fix", "hypothesisId": "E", "location": "src/user/service.py:create_user", "message": "stored email case", "data": {"stored_email": new_user.email, "is_lower": new_user.email == new_user.email.lower()}, "timestamp": int(time.time() * 1000)}) + "\n")
+    # #endregion
 
     db_session.add(new_user)
     await db_session.commit()
@@ -123,6 +128,7 @@ async def get_user_articles(
     count_result = await db_session.execute(
         select(func.count())
         .select_from(Article)
+        .where(Article.user_id == user_id)
     )
     total = count_result.scalar() or 0
 
