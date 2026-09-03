@@ -7,8 +7,7 @@ import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from pwdlib import PasswordHash
-from sqlalchemy import select
-from sqlalchemy.orm import selectinload
+from sqlalchemy import inspect as sa_inspect, select
 from typing_extensions import Annotated
 
 from src.auth.schemas import Token
@@ -100,12 +99,8 @@ async def get_current_user(
         raise InvalidTokenException
 
     result = await db_session.execute(
-        select(User)
-        .where(User.id == user_id_int)
-        # Eager loading articles table because of async
-        .options(selectinload(User.articles)
-        ),
-)
+        select(User).where(User.id == user_id_int)
+    )
     user = result.scalars().first()
     if not user:
         raise HTTPException(
@@ -113,6 +108,11 @@ async def get_current_user(
             detail="User not found",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    # #region agent log
+    import json, time
+    with open(r"c:\Users\Ukroppio\PycharmProjects\OnlineJournal\debug-1def58.log", "a", encoding="utf-8") as _f:
+        _f.write(json.dumps({"sessionId": "1def58", "runId": "post-fix", "hypothesisId": "D", "location": "src/auth/service.py:get_current_user", "message": "auth user relationship load", "data": {"user_id": user.id, "articles_unloaded": "articles" in sa_inspect(user).unloaded}, "timestamp": int(time.time() * 1000)}) + "\n")
+    # #endregion
     return user
 
 

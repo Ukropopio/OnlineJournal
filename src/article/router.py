@@ -52,11 +52,7 @@ async def get_articles(
         limit: Annotated[int, Query(ge=1, le=100)] = settings.articles_per_page,
 ):
 
-    articles = await article_service.get_articles(skip=skip, limit=limit, db_session=db_session)
-    if not articles:
-        raise ArticleNotFoundException
-
-    return articles
+    return await article_service.get_articles(skip=skip, limit=limit, db_session=db_session)
 
 
 @router.get("/{article_id}",
@@ -84,7 +80,7 @@ async def get_article(article_id: int, db_session: DbSession):
 )
 async def update_post_full(
         article_id: int,
-        new_article: ArticleUpdate,
+        new_article: ArticleCreate,
         curr_user: CurrentUser,
         db_session: DbSession
 ):
@@ -100,6 +96,12 @@ async def update_post_full(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Not authorized to update the article",
         )
+
+    # #region agent log
+    import json, time
+    with open(r"c:\Users\Ukroppio\PycharmProjects\OnlineJournal\debug-1def58.log", "a", encoding="utf-8") as _f:
+        _f.write(json.dumps({"sessionId": "1def58", "runId": "post-fix", "hypothesisId": "B", "location": "src/article/router.py:update_post_full", "message": "PUT replacement fields", "data": {"title_is_none": new_article.title is None, "content_is_none": new_article.content is None, "title_len": len(new_article.title), "content_len": len(new_article.content)}, "timestamp": int(time.time() * 1000)}) + "\n")
+    # #endregion
 
     og_article.title = new_article.title
     og_article.content = new_article.content
