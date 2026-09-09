@@ -133,7 +133,12 @@ async def user_articles_page(
     if not user:
         raise UserNotFoundException
 
-    page = await user_service.get_user_articles(skip=0, limit=settings.articles_per_page, user_id=user_id, db_session=db_session)
+    page = await user_service.get_user_articles(
+        skip=0,
+        limit=settings.articles_per_page,
+        user_id=user_id,
+        db_session=db_session
+    )
     return templates.TemplateResponse(
         request,
         "user_articles.html",

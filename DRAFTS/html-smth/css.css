@@ -1,0 +1,10 @@
+/* Inside your CSS */
+.custom-icon {
+  fill: none;
+  color: #3b82f6; /* Controls the 'currentColor' in the SVG */
+  transition: color 0.2s ease;
+}
+
+.custom-icon:hover {
+  color: #1d4ed8;
+}

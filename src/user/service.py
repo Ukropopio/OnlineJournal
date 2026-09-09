@@ -58,11 +58,7 @@ async def create_user(user:UserCreate, db_session) -> User:
         email = user.email.lower(),
         password_hashed = password
     )
-    # #region agent log
-    import json, time
-    with open(r"c:\Users\Ukroppio\PycharmProjects\OnlineJournal\debug-1def58.log", "a", encoding="utf-8") as _f:
-        _f.write(json.dumps({"sessionId": "1def58", "runId": "post-fix", "hypothesisId": "E", "location": "src/user/service.py:create_user", "message": "stored email case", "data": {"stored_email": new_user.email, "is_lower": new_user.email == new_user.email.lower()}, "timestamp": int(time.time() * 1000)}) + "\n")
-    # #endregion
+
 
     db_session.add(new_user)
     await db_session.commit()
