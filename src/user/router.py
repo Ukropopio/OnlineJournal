@@ -137,11 +137,6 @@ async def get_user_articles(
     if not user:
         raise UserNotFoundException
 
-    # #region agent log
-    with open(r"c:\Users\Ukroppio\PycharmProjects\OnlineJournal\debug-1def58.log", "a", encoding="utf-8") as _f:
-        _f.write(json.dumps({"sessionId": "1def58", "runId": "post-fix", "hypothesisId": "A", "location": "src/user/router.py:get_user_articles", "message": "user articles pagination args", "data": {"user_id": user_id, "skip": skip, "limit": limit}, "timestamp": int(time.time() * 1000)}) + "\n")
-    # #endregion
-
     return await user_service.get_user_articles(
         skip=skip,
         limit=limit,

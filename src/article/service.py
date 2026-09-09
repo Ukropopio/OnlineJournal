@@ -7,7 +7,11 @@ from src.article.schemas import ArticleCreate, ArticleUpdate, PaginatedArticleRe
 from src.user.models import User
 
 
-async def create_article(article: ArticleCreate, curr_user: User, db_session) -> Article:
+async def create_article(
+        article: ArticleCreate,
+        curr_user: User,
+        db_session
+) -> Article:
     new_article = models.Article(
         title=article.title,
         content=article.content,
