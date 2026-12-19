@@ -97,12 +97,6 @@ async def update_post_full(
             detail="Not authorized to update the article",
         )
 
-    # #region agent log
-    import json, time
-    with open(r"c:\Users\Ukroppio\PycharmProjects\OnlineJournal\debug-1def58.log", "a", encoding="utf-8") as _f:
-        _f.write(json.dumps({"sessionId": "1def58", "runId": "post-fix", "hypothesisId": "B", "location": "src/article/router.py:update_post_full", "message": "PUT replacement fields", "data": {"title_is_none": new_article.title is None, "content_is_none": new_article.content is None, "title_len": len(new_article.title), "content_len": len(new_article.content)}, "timestamp": int(time.time() * 1000)}) + "\n")
-    # #endregion
-
     og_article.title = new_article.title
     og_article.content = new_article.content
 
@@ -147,7 +141,11 @@ async def update_post_partial(
             status_code = status.HTTP_204_NO_CONTENT,
             description="Delete article",
 )
-async def delete_article(article_id: int, curr_user: CurrentUser, db_session: DbSession):
+async def delete_article(
+        article_id: int,
+        curr_user: CurrentUser,
+        db_session: DbSession
+):
     article = await article_service.get_article(article_id, db_session)
     if not article:
         raise ArticleNotFoundException

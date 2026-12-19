@@ -59,24 +59,12 @@ async def create_user(user:UserCreate, db_session) -> User:
         password_hashed = password
     )
 
-
     db_session.add(new_user)
     await db_session.commit()
     # refreshing attributes for eager loading
     await db_session.refresh(new_user, attribute_names=["articles"])
 
     return new_user
-
-
-"""
-def get_user(id, db, func):
-    def wrapper(*args, **kwargs):
-        a = query(id, db)
-        if a:
-            return func(*args, **kwargs)
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
-    return wrapper    
-"""
 
 
 async def get_user(user_id: int, db_session) -> User:

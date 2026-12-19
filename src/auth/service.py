@@ -108,11 +108,7 @@ async def get_current_user(
             detail="User not found",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    # #region agent log
-    import json, time
-    with open(r"c:\Users\Ukroppio\PycharmProjects\OnlineJournal\debug-1def58.log", "a", encoding="utf-8") as _f:
-        _f.write(json.dumps({"sessionId": "1def58", "runId": "post-fix", "hypothesisId": "D", "location": "src/auth/service.py:get_current_user", "message": "auth user relationship load", "data": {"user_id": user.id, "articles_unloaded": "articles" in sa_inspect(user).unloaded}, "timestamp": int(time.time() * 1000)}) + "\n")
-    # #endregion
+
     return user
 
 

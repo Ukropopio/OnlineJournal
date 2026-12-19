@@ -58,11 +58,6 @@ class User(Base):
                 path = f"{endpoint}/{settings.s3_bucket_name}/{key}"
             else:
                 path = f"https://{settings.s3_bucket_name}.s3.{settings.s3_region}.amazonaws.com/{key}"
-            # #region agent log
-            import json, time
-            with open(r"c:\Users\Ukroppio\PycharmProjects\OnlineJournal\debug-1def58.log", "a", encoding="utf-8") as _f:
-                _f.write(json.dumps({"sessionId": "1def58", "runId": "post-fix", "hypothesisId": "F", "location": "src/user/models.py:image_path", "message": "profile image url", "data": {"uses_custom_endpoint": bool(settings.s3_endpoint_url), "path_prefix": path.split("/profile_pics")[0]}, "timestamp": int(time.time() * 1000)}) + "\n")
-            # #endregion
             return path
         return "/static/profile_pics/default.jpg"
 
