@@ -3,7 +3,12 @@ from sqlalchemy.orm import selectinload
 
 from src.article import models
 from src.article.models import Article
-from src.article.schemas import ArticleCreate, ArticleUpdate, PaginatedArticleResponse, ArticleResponse
+from src.article.schemas import (
+    ArticleCreate,
+    ArticleUpdate,
+    PaginatedArticleResponse,
+    ArticleResponse
+)
 from src.user.models import User
 
 
@@ -17,13 +22,13 @@ async def create_article(
         content=article.content,
         user_id=curr_user.id,
     )
+
     db_session.add(new_article)
     await db_session.commit()
     await db_session.refresh(new_article, attribute_names=["author"])
     return new_article
 
-# TODO: For future, make an implementation using cursor and test
-# Also fastapi-pagination exists though
+
 async def get_articles(skip: int, limit: int, db_session) -> PaginatedArticleResponse:
     count_result = await db_session.execute(
         select(func.count())
