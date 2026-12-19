@@ -1,0 +1,42 @@
+{% extends "layout.html" %}
+{% from "_components.html" import icon with context %}
+{% block shell_class %}app-shell--no-aside{% endblock shell_class %}
+{% block sidebar_aside %}{% endblock sidebar_aside %}
+{% block content %}
+    <h1 class="visually-hidden">Schedule</h1>
+    <section class="content-section calendar" aria-label="Weekly calendar">
+        <div class="calendar__toolbar">
+            <button type="button"
+                    class="calendar__nav"
+                    id="prevWeekBtn"
+                    aria-label="Previous week">{{ icon('arrow-left') }}</button>
+            <p class="calendar__range" id="calendarRange" aria-live="polite"></p>
+            <button type="button"
+                    class="calendar__nav"
+                    id="nextWeekBtn"
+                    aria-label="Next week">{{ icon('arrow-right') }}</button>
+        </div>
+        <div class="calendar__scroll" tabindex="0" role="region" aria-label="Calendar grid, scrolls sideways on small screens">
+            <table class="calendar__table" id="calendarGrid">
+                <thead>
+                    <tr>
+                        {% for day in ('Mon', 'Tue', 'Wed', 'Thu', 'Fri') %}
+                            <th scope="col" data-day>
+                                <span class="calendar__dow">{{ day }}</span><span class="calendar__date"></span>
+                            </th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        {% for day in range(5) %}<td></td>{% endfor %}
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="calendar__note">Calendar preview. Events can't be added or saved yet.</p>
+    </section>
+{% endblock content %}
+{% block scripts %}
+    <script type="module" src="/static/js/schedule.js"></script>
+{% endblock scripts %}

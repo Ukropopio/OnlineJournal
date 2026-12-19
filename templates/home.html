@@ -1,118 +1,31 @@
 {% extends "layout.html" %}
+{% from "_components.html" import article_card with context %}
 {% block content %}
     <div id="articlesContainer">
         {% for article in articles %}
-            <article class="content-section py-3 px-4 mb-4">
-                <div class="d-flex align-items-start gap-4">
-                    <img class="rounded-circle article-img flex-shrink-0"
-                         src="{{ article.author.image_path }}"
-                         alt="{{ article.author.username }}'s profile picture"
-                         width="64"
-                         height="64"
-                         loading="lazy">
-                    <div class="flex-grow-1">
-                        <div class="article-metadata mb-2">
-                            <a class="me-2"
-                               href="{{ url_for('user_articles', user_id=article.author.id) }}">{{ article.author.username }}</a>
-                            <small class="text-body-secondary">{{ article.date_posted.strftime("%B %d, %Y") }}</small>
-                        </div>
-                        <h2>
-                            <a class="article-title"
-                               href="{{ url_for('article_page', article_id=article.id) }}">{{ article.title }}</a>
-                        </h2>
-                        <p class="article-content">{{ article.content }}</p>
-                    </div>
-                </div>
-            </article>
+            {{ article_card(article) }}
+        {% else %}
+            <p class="empty-state">No posts yet.</p>
         {% endfor %}
     </div>
     {% if has_more %}
-        <div class="text-center mb-4">
+        <div class="load-more">
             <button type="button" class="btn btn-outline-primary" id="loadMoreBtn">Load More Posts</button>
         </div>
     {% endif %}
 {% endblock content %}
 {% block scripts %}
     <script type="module">
-  import { escapeHtml, formatDate } from '/static/js/utils.js';
+  import { initLoadMore } from '/static/js/feed.js';
 
   // Pagination state - initialized from server-rendered values
-  let currentOffset = {{ limit }};  // Start after server-rendered posts
-  const limit = {{ limit }};
-  let hasMore = {{ 'true' if has_more else 'false' }};
-
-  const articlesContainer = document.getElementById('articlesContainer');
-  const loadMoreBtn = document.getElementById('loadMoreBtn');
-
-  // Create HTML for a single post (matching server-rendered structure)
-  function createArticleHTML(article) {
-    return `
-      <article class="content-section py-3 px-4 mb-4">
-        <div class="d-flex align-items-start gap-4">
-          <img class="rounded-circle article-img flex-shrink-0" src="${escapeHtml(article.author.image_path)}" alt="${escapeHtml(article.author.username)}'s profile picture" width="64" height="64" loading="lazy">
-          <div class="flex-grow-1">
-            <div class="article-metadata mb-2">
-              <a class="me-2" href="/users/${article.author.id}/articles">${escapeHtml(article.author.username)}</a>
-              <small class="text-body-secondary">${formatDate(article.date_posted)}</small>
-            </div>
-            <h2>
-              <a class="article-title" href="/articles/${article.id}">${escapeHtml(article.title)}</a>
-            </h2>
-            <p class="article-content">${escapeHtml(article.content)}</p>
-          </div>
-        </div>
-      </article>
-    `;
-  }
-
-  // Load more posts from the API
-  async function loadMoreArticles() {
-    // Disable button and show loading state
-    loadMoreBtn.disabled = true;
-    loadMoreBtn.textContent = 'Loading...';
-
-    let errorOccurred = false;
-
-    try {
-      const response = await fetch(`/api/articles?skip=${currentOffset}&limit=${limit}`);
-
-      if (!response.ok) {
-        throw new Error('Failed to fetch posts');
-      }
-
-      const data = await response.json();
-
-      // Append new posts to the container
-      for (const article of data.articles) {
-        articlesContainer.insertAdjacentHTML('beforeend', createArticleHTML(article));
-      }
-
-      // Update pagination state
-      currentOffset += data.articles.length;
-      hasMore = data.has_more;
-
-      // Hide button if no more posts
-      if (!hasMore) {
-        loadMoreBtn.classList.add('d-none');
-      }
-    } catch (error) {
-      errorOccurred = true;
-      console.error('Error loading posts:', error);
-      // Show error message and keep button enabled for retry
-      loadMoreBtn.textContent = 'Error - Click to Retry';
-      loadMoreBtn.disabled = false;
-    } finally {
-      // Re-enable button and reset text only if no error occurred
-      if (!errorOccurred && hasMore) {
-        loadMoreBtn.disabled = false;
-        loadMoreBtn.textContent = 'Load More Posts';
-      }
-    }
-  }
-
-  // Add click handler if button exists
-  if (loadMoreBtn) {
-    loadMoreBtn.addEventListener('click', loadMoreArticles);
-  }
+  initLoadMore({
+    container: document.getElementById('articlesContainer'),
+    button: document.getElementById('loadMoreBtn'),
+    endpoint: '/api/articles',
+    limit: {{ limit }},
+    offset: {{ limit }},  // Start after server-rendered posts
+    hasMore: {{ 'true' if has_more else 'false' }},
+  });
     </script>
 {% endblock scripts %}

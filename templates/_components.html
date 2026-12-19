@@ -1,0 +1,78 @@
+{#- Shared template components. Import with context so url_for() is available:
+    {% from "_components.html" import icon, article_card with context %} -#}
+
+{% macro icon(name, size=20) -%}
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="{{ size }}"
+     height="{{ size }}"
+     viewBox="0 0 24 24"
+     fill="none"
+     stroke="currentColor"
+     stroke-width="2"
+     stroke-linecap="round"
+     stroke-linejoin="round"
+     aria-hidden="true"
+     focusable="false">
+    {%- if name == 'profile' -%}
+        <circle cx="12" cy="12" r="10" /><circle cx="12" cy="10" r="3" /><path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662" />
+    {%- elif name == 'feed' -%}
+        <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2" /><path d="M18 14h-8" /><path d="M15 18h-5" /><path d="M10 6h8v4h-8V6Z" />
+    {%- elif name == 'schedule' -%}
+        <path d="M8 2v4" /><path d="M16 2v4" /><rect width="18" height="18" x="3" y="4" rx="2" /><path d="M3 10h18" />
+    {%- elif name == 'more' -%}
+        <circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" />
+    {%- elif name == 'arrow-left' -%}
+        <path d="m12 19-7-7 7-7" /><path d="M19 12H5" />
+    {%- elif name == 'arrow-right' -%}
+        <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
+    {%- endif -%}
+</svg>
+{%- endmacro %}
+
+{#- A post card. Keep this structure identical to createArticleCardHTML() in
+    static/js/feed.js, which renders the cards loaded by "Load More". -#}
+{% macro article_card(article) -%}
+<article class="post-card" data-article-id="{{ article.id }}">
+    <div class="post-card__head">
+        <a href="{{ url_for('user_articles', user_id=article.author.id).path }}"
+           tabindex="-1"
+           aria-hidden="true">
+            <img class="post-card__avatar"
+                 src="{{ article.author.image_path }}"
+                 alt=""
+                 width="40"
+                 height="40"
+                 loading="lazy">
+        </a>
+        <div class="post-card__who">
+            <a class="post-card__author"
+               href="{{ url_for('user_articles', user_id=article.author.id).path }}">{{ article.author.username }}</a>
+            <time class="post-card__time"
+                  datetime="{{ article.date_posted.isoformat() }}"
+                  title="{{ article.date_posted.strftime('%B %d, %Y') }}">{{ article.date_posted.strftime("%B %d, %Y") }}</time>
+        </div>
+        <div class="dropdown">
+            <button type="button"
+                    class="icon-btn"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false"
+                    aria-label="Post actions">{{ icon('more') }}</button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li>
+                    <a class="dropdown-item"
+                       href="{{ url_for('article_page', article_id=article.id).path }}">Open post</a>
+                </li>
+                <li>
+                    <button type="button"
+                            class="dropdown-item"
+                            data-copy-link="{{ url_for('article_page', article_id=article.id).path }}">Copy link</button>
+                </li>
+            </ul>
+        </div>
+    </div>
+    <h2 class="post-card__title">
+        <a href="{{ url_for('article_page', article_id=article.id).path }}">{{ article.title }}</a>
+    </h2>
+    <p class="post-card__text">{{ article.content }}</p>
+</article>
+{%- endmacro %}
