@@ -112,7 +112,6 @@ async def get_users(db_session) -> Sequence[User]:
     return users
 
 
-# TODO: For future, make an implementation using cursor and test
 async def get_user_articles(
         user_id: int,
         skip: int,
