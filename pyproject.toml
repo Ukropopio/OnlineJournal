@@ -5,18 +5,22 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "aiohttp>=3.14.5",
     "aiosmtplib>=5.1.0",
     "aiosqlite>=0.22.1",
     "alembic>=1.18.4",
     "boto3>=1.42.83",
     "fastapi[standard]>=0.128.0",
     "greenlet>=3.3.0",
+    "httpx>=0.28.1",
     "pillow>=12.1.1",
     "psycopg[binary]>=3.3.3",
     "pwdlib[argon2]>=0.3.0",
+    "pydantic>=2.13.4",
     "pydantic-settings>=2.12.0",
     "pyjwt>=2.10.1",
     "sqlalchemy>=2.0.45",
+    "starlette>=1.6.0",
 ]
 
 [dependency-groups]
