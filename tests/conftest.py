@@ -12,10 +12,6 @@ environ["S3_ACCESS_KEY_ID"] = "testing"
 environ["S3_SECRET_ACCESS_KEY"] = "testing"
 environ["S3_REGION"] = "eu-north-1"
 
-environ["AWS_ACCESS_KEY_ID"] = "testing"
-environ["AWS_SECRET_ACCESS_KEY"] = "testing"
-environ["AWS_DEFAULT_REGION"] = "eu-north-1"
-
 import boto3
 import pytest
 from moto import mock_aws
@@ -91,23 +87,25 @@ async def db_session(
 
 
 @pytest.fixture
-def mocked_aws():
+def mocked_aws(monkeypatch):
+    # Credentials for any client the app creates during the test
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "testing")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "testing")
+    monkeypatch.setenv("AWS_DEFAULT_REGION", "eu-north-1")
+
     with mock_aws():
         s3 = boto3.client(
             "s3",
             region_name="eu-north-1",
-            aws_access_key_id=environ["S3_ACCESS_KEY_ID"],
-            aws_secret_access_key=environ["S3_SECRET_ACCESS_KEY"],
+            aws_access_key_id="testing",
+            aws_secret_access_key="testing",
         )
         # We need to specify LocationConstraint when region is not us-east-1
         s3.create_bucket(
             Bucket=environ["S3_BUCKET_NAME"],
-            CreateBucketConfiguration={
-                'LocationConstraint': 'eu-north-1',
-            },
+            CreateBucketConfiguration={"LocationConstraint": "eu-north-1"},
         )
         yield s3
-
 
 @pytest.fixture
 async def client(
