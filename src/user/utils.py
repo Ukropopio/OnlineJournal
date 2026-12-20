@@ -1,3 +1,4 @@
+import os
 import uuid
 from email.message import EmailMessage
 from io import BytesIO
@@ -91,19 +92,23 @@ def process_profile_image(content: bytes) -> tuple[bytes, str]:
 
 
 def _get_s3_client():
+    access_key = (
+        settings.s3_access_key.get_secret_value()
+        if settings.s3_access_key
+        else os.getenv("AWS_ACCESS_KEY_ID")
+    )
+
+    secret_key = (
+        settings.s3_secret_access_key.get_secret_value()
+        if settings.s3_secret_access_key
+        else os.getenv("AWS_SECRET_ACCESS_KEY")
+    )
+
     return boto3.client(
         "s3",
         region_name=settings.s3_region,
-        aws_access_key_id=(
-            settings.s3_access_key.get_secret_value()
-            if settings.s3_access_key
-            else None
-        ),
-        aws_secret_access_key=(
-            settings.s3_secret_access_key.get_secret_value()
-            if settings.s3_secret_access_key
-            else None
-        ),
+        aws_access_key_id=access_key,
+        aws_secret_access_key=secret_key,
         endpoint_url=settings.s3_endpoint_url,
     )
 
