@@ -12,6 +12,10 @@ environ["S3_ACCESS_KEY_ID"] = "testing"
 environ["S3_SECRET_ACCESS_KEY"] = "testing"
 environ["S3_REGION"] = "eu-north-1"
 
+environ["AWS_ACCESS_KEY_ID"] = "testing"
+environ["AWS_SECRET_ACCESS_KEY"] = "testing"
+environ["AWS_DEFAULT_REGION"] = "eu-north-1"
+
 import boto3
 import pytest
 from moto import mock_aws
@@ -87,12 +91,7 @@ async def db_session(
 
 
 @pytest.fixture
-def mocked_aws(monkeypatch):
-    # Credentials for any client the app creates during the test
-    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "testing")
-    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "testing")
-    monkeypatch.setenv("AWS_DEFAULT_REGION", "eu-north-1")
-
+def mocked_aws():
     with mock_aws():
         s3 = boto3.client(
             "s3",
