@@ -16,10 +16,10 @@ from src.database import DbSession
 from src.user.models import User
 
 InvalidTokenException = HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or expired token",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+    status_code=status.HTTP_401_UNAUTHORIZED,
+    detail="Invalid or expired token",
+    headers={"WWW-Authenticate": "Bearer"},
+)
 
 password_hash = PasswordHash.recommended()
 
@@ -75,7 +75,7 @@ def verify_access_token(token: str) -> str | None:
         return payload.get("sub")
 
 
-async def log_in(user_id:int) -> Token:
+async def log_in(user_id: int) -> Token:
     # Create access token with user id as subject
     access_token_expires = timedelta(minutes=settings.access_token_expire_minutes)
     access_token = create_access_token(
@@ -86,8 +86,7 @@ async def log_in(user_id:int) -> Token:
 
 
 async def get_current_user(
-    token: Annotated[str, Depends(oauth2_scheme)],
-    db_session: DbSession
+    token: Annotated[str, Depends(oauth2_scheme)], db_session: DbSession
 ):
     user_id = verify_access_token(token)
     if user_id is None:
@@ -98,9 +97,7 @@ async def get_current_user(
     except (TypeError, ValueError):
         raise InvalidTokenException
 
-    result = await db_session.execute(
-        select(User).where(User.id == user_id_int)
-    )
+    result = await db_session.execute(select(User).where(User.id == user_id_int))
     user = result.scalars().first()
     if not user:
         raise HTTPException(

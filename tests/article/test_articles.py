@@ -14,7 +14,7 @@ async def test_get_posts_empty(client: AsyncClient):
     try:
         data = response.json()
     except requests.JSONDecodeError:
-        content_type = response.headers.get('Content-Type')
+        content_type = response.headers.get("Content-Type")
         print(content_type)
 
     assert data["articles"] == []
@@ -39,10 +39,7 @@ async def test_create_post_success(client: AsyncClient):
 
     response = await client.post(
         "/api/articles",
-        json={
-            "title": "My First Post",
-            "content": "This is the content"
-        },
+        json={"title": "My First Post", "content": "This is the content"},
         headers=headers,
     )
 

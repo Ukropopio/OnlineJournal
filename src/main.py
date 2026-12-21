@@ -30,22 +30,22 @@ async def lifespan(_app: FastAPI):
 
     await engine.dispose()
 
+
 path = pathlib.Path(__file__).resolve().parent.parent
 
 app = FastAPI(lifespan=lifespan)
 
-app.mount('/static', StaticFiles(directory=str(path / 'static')), name='static')
+app.mount("/static", StaticFiles(directory=str(path / "static")), name="static")
 
 
 templates = Jinja2Templates(directory=str(path / "templates"))
 
-@app.get("/", include_in_schema = False, name = "home")
-@app.get("/articles", include_in_schema = False, name = "articles")
-async def home(request: Request, db_session:DbSession):
+
+@app.get("/", include_in_schema=False, name="home")
+@app.get("/articles", include_in_schema=False, name="articles")
+async def home(request: Request, db_session: DbSession):
     page = await article_service.get_articles(
-        skip=0,
-        limit=settings.articles_per_page,
-        db_session=db_session
+        skip=0, limit=settings.articles_per_page, db_session=db_session
     )
     return templates.TemplateResponse(
         request,
@@ -54,8 +54,8 @@ async def home(request: Request, db_session:DbSession):
             "articles": page.articles,
             "title": "Home",
             "limit": settings.articles_per_page,
-            "has_more":page.has_more
-        }
+            "has_more": page.has_more,
+        },
     )
 
 
@@ -65,15 +65,15 @@ async def article_page(
     article_id: int,
     db_session: DbSession,
 ):
-    article = await article_service.get_article(article_id=article_id, db_session=db_session)
+    article = await article_service.get_article(
+        article_id=article_id, db_session=db_session
+    )
     if not article:
         raise ArticleNotFoundException
 
     title = article.title[:50]
     return templates.TemplateResponse(
-        request,
-        "article.html",
-        {"article": article, "title": title}
+        request, "article.html", {"article": article, "title": title}
     )
 
 
@@ -135,10 +135,7 @@ async def user_articles_page(
         raise UserNotFoundException
 
     page = await user_service.get_user_articles(
-        skip=0,
-        limit=settings.articles_per_page,
-        user_id=user_id,
-        db_session=db_session
+        skip=0, limit=settings.articles_per_page, user_id=user_id, db_session=db_session
     )
     return templates.TemplateResponse(
         request,
@@ -157,7 +154,7 @@ async def user_articles_page(
 async def general_http_exc_handler(request: Request, exception: StarletteHTTPException):
 
     if request.url.path.startswith("/api"):
-        return await http_exception_handler(request=request,exc=exception)
+        return await http_exception_handler(request=request, exc=exception)
 
     msg = (
         exception.detail
@@ -172,15 +169,17 @@ async def general_http_exc_handler(request: Request, exception: StarletteHTTPExc
             "title": exception.status_code,
             "message": msg,
         },
-        status_code=exception.status_code
+        status_code=exception.status_code,
     )
 
 
 @app.exception_handler(RequestValidationError)
-async def validation_exc_handler(request: Request, exception:RequestValidationError):
+async def validation_exc_handler(request: Request, exception: RequestValidationError):
 
     if request.url.path.startswith("/api"):
-       return await request_validation_exception_handler(request=request,exc=exception)
+        return await request_validation_exception_handler(
+            request=request, exc=exception
+        )
 
     return templates.TemplateResponse(
         request,
@@ -190,13 +189,13 @@ async def validation_exc_handler(request: Request, exception:RequestValidationEr
             "title": status.HTTP_422_UNPROCESSABLE_CONTENT,
             "message": "Invalid request",
         },
-        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
     )
 
 
-app.include_router(article_router, prefix="/api/articles",tags=["articles"])
-app.include_router(user_router, prefix="/api/users",tags=["users"])
-app.include_router(auth_router, prefix="/api/auth",tags=["authorization"])
+app.include_router(article_router, prefix="/api/articles", tags=["articles"])
+app.include_router(user_router, prefix="/api/users", tags=["users"])
+app.include_router(auth_router, prefix="/api/auth", tags=["authorization"])
 
 if __name__ == "__main__":
     if sys.platform == "win32":

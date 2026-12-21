@@ -13,9 +13,7 @@ from src.user.models import User
 
 
 async def create_article(
-        article: ArticleCreate,
-        curr_user: User,
-        db_session
+    article: ArticleCreate, curr_user: User, db_session
 ) -> Article:
     new_article = models.Article(
         title=article.title,
@@ -30,10 +28,7 @@ async def create_article(
 
 
 async def get_articles(skip: int, limit: int, db_session) -> PaginatedArticleResponse:
-    count_result = await db_session.execute(
-        select(func.count())
-        .select_from(Article)
-    )
+    count_result = await db_session.execute(select(func.count()).select_from(Article))
     total = count_result.scalar() or 0
 
     result = await db_session.execute(
@@ -67,7 +62,9 @@ async def get_article(article_id: int, db_session) -> Article:
     return article
 
 
-async def partial_update_article(og_article: Article, new_article: ArticleUpdate, db_session):
+async def partial_update_article(
+    og_article: Article, new_article: ArticleUpdate, db_session
+):
     update_data = new_article.model_dump(exclude_unset=True)
     for field, val in update_data.items():
         setattr(og_article, field, val)

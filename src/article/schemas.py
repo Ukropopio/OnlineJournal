@@ -10,7 +10,7 @@ class ArticleBase(BaseModel):
     title: Annotated[str, Field(min_length=1, max_length=100)]
     content: Annotated[str, Field(min_length=1, max_length=5000)]
 
-    model_config = ConfigDict(from_attributes = True)
+    model_config = ConfigDict(from_attributes=True)
 
 
 class ArticleCreate(ArticleBase):

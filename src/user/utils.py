@@ -76,7 +76,7 @@ def process_profile_image(content: bytes) -> tuple[bytes, str]:
     with Image.open(BytesIO(content)) as og:
         img = ImageOps.exif_transpose(og)
 
-        img = ImageOps.fit(img, (300,300), method=Image.Resampling.LANCZOS)
+        img = ImageOps.fit(img, (300, 300), method=Image.Resampling.LANCZOS)
 
         if img.mode in ("RGBA", "LA", "P"):
             img = img.convert("RGB")
