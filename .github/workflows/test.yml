@@ -1,5 +1,4 @@
-name: test.yml
-
+name: Test
 on: push
 
 jobs:
