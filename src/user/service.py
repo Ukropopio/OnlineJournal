@@ -25,25 +25,23 @@ from src.user.utils import (
 )
 
 NameTakenException = HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Username already taken",
-        )
+    status_code=status.HTTP_400_BAD_REQUEST,
+    detail="Username already taken",
+)
 EmailTakenException = HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Only one email per account",
-        )
+    status_code=status.HTTP_400_BAD_REQUEST,
+    detail="Only one email per account",
+)
 InvalidResetTokenException = HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid or expired reset token",
-        )
+    status_code=status.HTTP_400_BAD_REQUEST,
+    detail="Invalid or expired reset token",
+)
 
 
-async def create_user(user:UserCreate, db_session) -> User:
+async def create_user(user: UserCreate, db_session) -> User:
     """Creates a new user"""
     name_query = await db_session.execute(
-        select(User).where(
-            User.username.ilike(user.username)
-        ),
+        select(User).where(User.username.ilike(user.username)),
     )
     existing_name = name_query.scalars().first()
 
@@ -51,8 +49,7 @@ async def create_user(user:UserCreate, db_session) -> User:
         raise NameTakenException
 
     email_query = await db_session.execute(
-        select(User).where(
-            User.email.ilike(user.email))
+        select(User).where(User.email.ilike(user.email))
     )
     existing_email = email_query.scalars().first()
 
@@ -61,9 +58,7 @@ async def create_user(user:UserCreate, db_session) -> User:
 
     password = await hash_password(user.password)
     new_user = User(
-        username = user.username,
-        email = user.email.lower(),
-        password_hashed = password
+        username=user.username, email=user.email.lower(), password_hashed=password
     )
 
     db_session.add(new_user)
@@ -76,11 +71,8 @@ async def create_user(user:UserCreate, db_session) -> User:
 
 async def get_user(user_id: int, db_session) -> User:
     result = await db_session.execute(
-        select(User)
-        .where(User.id == user_id)
-        .options(selectinload(User.articles)
-        ),
-)
+        select(User).where(User.id == user_id).options(selectinload(User.articles)),
+    )
     user = result.scalars().first()
     return user
 
@@ -89,9 +81,7 @@ async def get_by_email(user_email: EmailStr, db_session):
     """Look up user by email (case-insensitive)"""
     # Note: OAuth2PasswordRequestForm uses "username" field, but we treat it as email
     result = await db_session.execute(
-        select(User)
-        .where(User.email.ilike(user_email)
-        ),
+        select(User).where(User.email.ilike(user_email)),
     )
     user = result.scalars().first()
     return user
@@ -100,8 +90,7 @@ async def get_by_email(user_email: EmailStr, db_session):
 async def get_users(db_session) -> Sequence[User]:
     """Returns all users from db"""
     result = await db_session.execute(
-        select(User)
-        .options(selectinload(User.articles)),
+        select(User).options(selectinload(User.articles)),
     )
 
     users = result.scalars().all()
@@ -109,16 +98,11 @@ async def get_users(db_session) -> Sequence[User]:
 
 
 async def get_user_articles(
-        user_id: int,
-        skip: int,
-        limit,
-        db_session
+    user_id: int, skip: int, limit, db_session
 ) -> PaginatedArticleResponse:
     """Returns user's articles in descending order"""
     count_result = await db_session.execute(
-        select(func.count())
-        .select_from(Article)
-        .where(Article.user_id == user_id)
+        select(func.count()).select_from(Article).where(Article.user_id == user_id)
     )
     total = count_result.scalar() or 0
 
@@ -145,10 +129,7 @@ async def get_user_articles(
 
 async def update_user(user: User, user_update: UserUpdate, db_session) -> User:
     """Updates user with given data"""
-    if (
-            user_update.username is not None
-            and user_update.username != user.username
-    ):
+    if user_update.username is not None and user_update.username != user.username:
         name_query = await db_session.execute(
             select(User).where(User.username.ilike(user_update.username))
         )
@@ -157,10 +138,7 @@ async def update_user(user: User, user_update: UserUpdate, db_session) -> User:
         if existing_name:
             raise NameTakenException
 
-    if (
-            user_update.email is not None
-            and user_update.email != user.email
-    ):
+    if user_update.email is not None and user_update.email != user.email:
         result = await db_session.execute(
             select(User).where(
                 User.email.ilike(user_update.email),
@@ -197,8 +175,7 @@ async def upload_profile_picture(
 
     try:
         processed_bytes, new_filename = await run_in_threadpool(
-            process_profile_image,
-            content
+            process_profile_image, content
         )
     except UnidentifiedImageError as err:
         raise HTTPException(
@@ -278,7 +255,7 @@ async def restore_password(user: User, db_session, background_tasks):
     )
 
 
-async def reset_password(request_data,db_session):
+async def reset_password(request_data, db_session):
     token_hash = hash_reset_token(request_data.token)
 
     result = await db_session.execute(

@@ -15,8 +15,8 @@ router = APIRouter()
 
 @router.post("/token", response_model=Token)
 async def login_for_access_token(
-        form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
-        db_session: DbSession,
+    form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
+    db_session: DbSession,
 ):
     user = await user_service.get_by_email(
         user_email=form_data.username,
@@ -24,8 +24,8 @@ async def login_for_access_token(
     )
 
     if not user or not auth_service.verify_password(
-            plain_password=form_data.password,
-            hashed_password=user.password_hashed,
+        plain_password=form_data.password,
+        hashed_password=user.password_hashed,
     ):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -40,5 +40,3 @@ async def login_for_access_token(
 @router.get("/me", response_model=UserPrivate)
 async def get_current_user(current_user: CurrentUser):
     return current_user
-
-

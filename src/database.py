@@ -20,7 +20,7 @@ AsyncSessionLocal = async_sessionmaker(
     engine,
     class_=AsyncSession,
     expire_on_commit=False,
-    )
+)
 
 
 # Dependency to get a new database session

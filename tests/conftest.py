@@ -27,6 +27,7 @@ from src.main import app
 
 pytest_plugins = ["anyio"]
 
+
 @pytest.fixture(scope="session")
 def anyio_backend():
     return "asyncio"
@@ -44,12 +45,12 @@ def test_engine():
 @pytest.fixture(scope="session", autouse=True)
 def init_asyncio_reactor():
     """Specifying event loop policy for windows only"""
-    #IDONTUSEARCHBTWBYTHEWAY
-    if sys.platform == 'win32':
-            import asyncio
+    # IDONTUSEARCHBTWBYTHEWAY
+    if sys.platform == "win32":
+        import asyncio
 
-            selector_policy = asyncio.WindowsSelectorEventLoopPolicy()
-            asyncio.set_event_loop_policy(selector_policy)
+        selector_policy = asyncio.WindowsSelectorEventLoopPolicy()
+        asyncio.set_event_loop_policy(selector_policy)
 
 
 @pytest.fixture(scope="session")
@@ -104,6 +105,7 @@ def mocked_aws():
             CreateBucketConfiguration={"LocationConstraint": "eu-north-1"},
         )
         yield s3
+
 
 @pytest.fixture
 async def client(

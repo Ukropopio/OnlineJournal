@@ -37,18 +37,19 @@ router = APIRouter()
 
 @router.post(
     "",
-    response_model = UserPrivate,
-    status_code = status.HTTP_201_CREATED,
+    response_model=UserPrivate,
+    status_code=status.HTTP_201_CREATED,
     description="Create user",
 )
-async def create_user(user: UserCreate,db_session: DbSession):
+async def create_user(user: UserCreate, db_session: DbSession):
     new_user = await user_service.create_user(user=user, db_session=db_session)
     if new_user:
         return new_user
 
     raise HTTPException(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        detail="Internal server error")
+        detail="Internal server error",
+    )
 
 
 @router.post("/forgot-password", status_code=status.HTTP_202_ACCEPTED)
@@ -57,10 +58,14 @@ async def forgot_password(
     background_tasks: BackgroundTasks,
     db_session: DbSession,
 ):
-    user = await user_service.get_by_email(user_email=request_data.email,db_session=db_session)
+    user = await user_service.get_by_email(
+        user_email=request_data.email, db_session=db_session
+    )
 
     if user:
-        await user_service.restore_password(user=user, db_session=db_session,background_tasks=background_tasks)
+        await user_service.restore_password(
+            user=user, db_session=db_session, background_tasks=background_tasks
+        )
 
     return {
         "message": "Check your email for password reset instructions.",
@@ -81,18 +86,21 @@ async def reset_password(
 
 @router.patch("/me/password", status_code=status.HTTP_200_OK)
 async def change_password(
-    password_data:
-    ChangePasswordRequest,
+    password_data: ChangePasswordRequest,
     current_user: CurrentUser,
     db: DbSession,
 ):
-    if not auth_service.verify_password(password_data.current_password, current_user.password_hashed):
+    if not auth_service.verify_password(
+        password_data.current_password, current_user.password_hashed
+    ):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Current password is incorrect",
         )
 
-    current_user.password_hashed = await auth_service.hash_password(password_data.new_password)
+    current_user.password_hashed = await auth_service.hash_password(
+        password_data.new_password
+    )
 
     await db.execute(
         sql_delete(PasswordResetToken).where(
@@ -147,10 +155,10 @@ async def get_user_articles(
     status_code=status.HTTP_200_OK,
 )
 async def update_user(
-        user_id: int,
-        user_data: UserUpdate,
-        curr_user: CurrentUser,
-        db_session: DbSession,
+    user_id: int,
+    user_data: UserUpdate,
+    curr_user: CurrentUser,
+    db_session: DbSession,
 ):
 
     if user_id != curr_user.id:
@@ -177,11 +185,7 @@ async def update_user(
     status_code=status.HTTP_204_NO_CONTENT,
     description="Get user by id",
 )
-async def delete_user(
-        user_id: int,
-        curr_user:CurrentUser,
-        db_session: DbSession
-):
+async def delete_user(user_id: int, curr_user: CurrentUser, db_session: DbSession):
     if user_id != curr_user.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -234,7 +238,6 @@ async def delete_user_picture(
         )
 
     updated_user = await user_service.delete_user_picture(
-        current_user=current_user,
-        db_session=db_session
+        current_user=current_user, db_session=db_session
     )
     return updated_user
