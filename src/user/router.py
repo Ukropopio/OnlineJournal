@@ -1,15 +1,13 @@
-import json
 import logging
-import time
 from typing import Annotated
 
 from fastapi import (
     APIRouter,
-    HTTPException,
-    status,
-    UploadFile,
     BackgroundTasks,
+    HTTPException,
     Query,
+    UploadFile,
+    status,
 )
 from sqlalchemy import delete as sql_delete
 
@@ -22,17 +20,15 @@ from src.database import DbSession
 from src.user import service as user_service
 from src.user.models import PasswordResetToken
 from src.user.schemas import (
-    UserPublic,
-    UserCreate,
-    UserUpdate,
-    UserPrivate,
+    ChangePasswordRequest,
     ForgotPasswordRequest,
     ResetPasswordRequest,
-    ChangePasswordRequest
+    UserCreate,
+    UserPrivate,
+    UserPublic,
+    UserUpdate,
 )
-from src.user.utils import (
-    delete_profile_image
-)
+from src.user.utils import delete_profile_image
 
 logger = logging.getLogger(__name__)
 

@@ -1,13 +1,13 @@
-from sqlalchemy import select, func
+from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 
 from src.article import models
 from src.article.models import Article
 from src.article.schemas import (
     ArticleCreate,
+    ArticleResponse,
     ArticleUpdate,
     PaginatedArticleResponse,
-    ArticleResponse
 )
 from src.user.models import User
 

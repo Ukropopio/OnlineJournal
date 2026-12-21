@@ -6,8 +6,8 @@ from pathlib import Path
 
 import aiosmtplib
 import boto3
-from PIL import Image, ImageOps
 from fastapi.templating import Jinja2Templates
+from PIL import Image, ImageOps
 from starlette.concurrency import run_in_threadpool
 
 from src.config import settings

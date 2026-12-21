@@ -1,21 +1,28 @@
 from collections.abc import Sequence
-from datetime import datetime, UTC, timedelta
+from datetime import UTC, datetime, timedelta
 
-from PIL import UnidentifiedImageError
 from botocore.exceptions import ClientError
-from fastapi import HTTPException, status, UploadFile
+from fastapi import HTTPException, UploadFile, status
+from PIL import UnidentifiedImageError
 from pydantic import EmailStr
-from sqlalchemy import select, func, delete as sql_delete
+from sqlalchemy import delete as sql_delete
+from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 from starlette.concurrency import run_in_threadpool
 
 from src.article.models import Article
-from src.article.schemas import PaginatedArticleResponse, ArticleResponse
-from src.auth.service import hash_password, generate_reset_token, hash_reset_token
-from src.user.config import settings as user_settings, settings
-from src.user.models import User, PasswordResetToken
+from src.article.schemas import ArticleResponse, PaginatedArticleResponse
+from src.auth.service import generate_reset_token, hash_password, hash_reset_token
+from src.user.config import settings
+from src.user.config import settings as user_settings
+from src.user.models import PasswordResetToken, User
 from src.user.schemas import UserCreate, UserUpdate
-from src.user.utils import process_profile_image, delete_profile_image, send_password_reset_email, upload_profile_image
+from src.user.utils import (
+    delete_profile_image,
+    process_profile_image,
+    send_password_reset_email,
+    upload_profile_image,
+)
 
 NameTakenException = HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

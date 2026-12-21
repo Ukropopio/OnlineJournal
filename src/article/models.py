@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, UTC
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
@@ -42,4 +42,4 @@ class Article(Base):
         default=0,
         server_default="0",
     )
-    author: Mapped["User"] = relationship(back_populates="articles")
+    author: Mapped[User] = relationship(back_populates="articles")
