@@ -2,11 +2,9 @@ import sys
 from collections.abc import AsyncGenerator
 
 from httpx import AsyncClient, ASGITransport
-from starlette.config import environ
+from os import environ
 
-environ["DATABASE_URL"] = (
-    "postgresql+psycopg://bloguser:password@localhost/test_db"
-)
+environ["DATABASE_URL"] = "postgresql+psycopg://bloguser:password@localhost/test_db"
 environ["S3_BUCKET_NAME"] = "test-bucket"
 environ["SECRET_KEY"] = "test-secret-key-for-testing-only"
 
@@ -95,16 +93,18 @@ async def db_session(
 @pytest.fixture
 def mocked_aws():
     with mock_aws():
-        s3 = boto3.client("s3", region_name="eu-north-1")
+        s3 = boto3.client(
+            "s3",
+            region_name="eu-north-1",
+            aws_access_key_id="testing",
+            aws_secret_access_key="testing",
+        )
         # We need to specify LocationConstraint when region is not us-east-1
         s3.create_bucket(
             Bucket=environ["S3_BUCKET_NAME"],
-            CreateBucketConfiguration={
-                'LocationConstraint': 'eu-north-1',
-            },
+            CreateBucketConfiguration={"LocationConstraint": "eu-north-1"},
         )
         yield s3
-
 
 @pytest.fixture
 async def client(
