@@ -1,8 +1,8 @@
 import sys
 from collections.abc import AsyncGenerator
-
-from httpx import AsyncClient, ASGITransport
 from os import environ
+
+from httpx import ASGITransport, AsyncClient
 
 environ["DATABASE_URL"] = "postgresql+psycopg://bloguser:password@localhost/test_db"
 environ["S3_BUCKET_NAME"] = "test-bucket"
@@ -22,8 +22,8 @@ from moto import mock_aws
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
-from src.main import app
 from src.database import Base, get_db
+from src.main import app
 
 pytest_plugins = ["anyio"]
 
@@ -46,7 +46,6 @@ def init_asyncio_reactor():
     """Specifying event loop policy for windows only"""
     #IDONTUSEARCHBTWBYTHEWAY
     if sys.platform == 'win32':
-        if sys.version_info >= (3, 8):
             import asyncio
 
             selector_policy = asyncio.WindowsSelectorEventLoopPolicy()

@@ -2,13 +2,13 @@ import asyncio
 import hashlib
 import secrets
 from datetime import UTC, datetime, timedelta
+from typing import Annotated
 
 import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from pwdlib import PasswordHash
-from sqlalchemy import inspect as sa_inspect, select
-from typing_extensions import Annotated
+from sqlalchemy import select
 
 from src.auth.schemas import Token
 from src.config import settings

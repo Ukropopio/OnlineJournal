@@ -14,10 +14,11 @@ from fastapi.templating import Jinja2Templates
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from src.article import service as article_service
-from src.article.router import router as article_router, ArticleNotFoundException, UserNotFoundException
+from src.article.router import ArticleNotFoundException, UserNotFoundException
+from src.article.router import router as article_router
 from src.auth.router import router as auth_router
 from src.config import settings
-from src.database import engine, DbSession
+from src.database import DbSession, engine
 from src.user import service as user_service
 from src.user.router import router as user_router
 

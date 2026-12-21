@@ -1,10 +1,15 @@
 import logging
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, status, Query
+from fastapi import APIRouter, HTTPException, Query, status
 
 from src.article import service as article_service
-from src.article.schemas import ArticleResponse, ArticleCreate, ArticleUpdate, PaginatedArticleResponse
+from src.article.schemas import (
+    ArticleCreate,
+    ArticleResponse,
+    ArticleUpdate,
+    PaginatedArticleResponse,
+)
 from src.auth.service import CurrentUser
 from src.config import settings
 from src.database import DbSession

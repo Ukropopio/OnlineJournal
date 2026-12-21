@@ -1,7 +1,7 @@
 from datetime import datetime
+from typing import Annotated
 
-from pydantic import BaseModel, Field, ConfigDict
-from typing_extensions import Annotated
+from pydantic import BaseModel, ConfigDict, Field
 
 from src.user.schemas import UserPublic
 
