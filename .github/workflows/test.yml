@@ -5,7 +5,7 @@ jobs:
   test:
     strategy:
       matrix:
-        version: [3.13,3.14,3.15]
+        version: [3.12,3.13,3.14]
     runs-on: ubuntu-latest
     services:
       postgres:
