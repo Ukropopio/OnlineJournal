@@ -41,6 +41,11 @@ app.mount("/static", StaticFiles(directory=str(path / "static")), name="static")
 templates = Jinja2Templates(directory=str(path / "templates"))
 
 
+@app.get("/health", status_code=status.HTTP_200_OK)
+def health():
+    return {"status": "healthy"}
+
+
 @app.get("/", include_in_schema=False, name="home")
 @app.get("/articles", include_in_schema=False, name="articles")
 async def home(request: Request, db_session: DbSession):
