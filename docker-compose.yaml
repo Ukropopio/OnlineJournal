@@ -18,5 +18,7 @@ services:
       timeout: 5s
       retries: 10
 
+  korobka:
+    image: korobka:latest
 volumes:
   postgres_data:
