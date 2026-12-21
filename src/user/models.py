@@ -22,7 +22,7 @@ class User(Base):
         index=True,
     )
     password_hashed: Mapped[str] = mapped_column(
-        String(100),
+        String(200),
         nullable=False,
     )
     username: Mapped[str] = mapped_column(
@@ -52,7 +52,13 @@ class User(Base):
     @property
     def image_path(self) -> str:
         if self.image:
-            return f"https://{settings.s3_bucket_name}.s3.{settings.s3_region}.amazonaws.com/profile_pics/{self.image}"
+            key = f"profile_pics/{self.image}"
+            if settings.s3_endpoint_url:
+                endpoint = settings.s3_endpoint_url.rstrip("/")
+                path = f"{endpoint}/{settings.s3_bucket_name}/{key}"
+            else:
+                path = f"https://{settings.s3_bucket_name}.s3.{settings.s3_region}.amazonaws.com/{key}"
+            return path
         return "/static/profile_pics/default.jpg"
 
 

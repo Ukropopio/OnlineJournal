@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="Korobka">
+  <rect x="2" y="2" width="28" height="28" rx="3" fill="#ff9f0a" stroke="#d98200" stroke-width="1"/>
+  <rect x="12" y="2.5" width="5" height="5" rx="0.8" fill="#ffd79a"/>
+  <path d="M20.5 22.2v2.4M24 22.2v2.4" stroke="#8a4b00" stroke-width="1.3" stroke-linecap="round"/>
+  <path d="M19.8 26.4h5" stroke="#8a4b00" stroke-width="1.1" stroke-linecap="round"/>
+</svg>

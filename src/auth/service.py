@@ -7,8 +7,7 @@ import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from pwdlib import PasswordHash
-from sqlalchemy import select
-from sqlalchemy.orm import selectinload
+from sqlalchemy import inspect as sa_inspect, select
 from typing_extensions import Annotated
 
 from src.auth.schemas import Token
@@ -100,12 +99,8 @@ async def get_current_user(
         raise InvalidTokenException
 
     result = await db_session.execute(
-        select(User)
-        .where(User.id == user_id_int)
-        # Eager loading articles table because of async
-        .options(selectinload(User.articles)
-        ),
-)
+        select(User).where(User.id == user_id_int)
+    )
     user = result.scalars().first()
     if not user:
         raise HTTPException(
@@ -113,6 +108,7 @@ async def get_current_user(
             detail="User not found",
             headers={"WWW-Authenticate": "Bearer"},
         )
+
     return user
 
 

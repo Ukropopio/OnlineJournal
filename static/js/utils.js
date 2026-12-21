@@ -39,3 +39,29 @@ export function formatDate(dateString) {
     day: "2-digit",
   });
 }
+
+// Parse an API/server timestamp. Values without a timezone are treated as UTC.
+export function parseDate(dateString) {
+  const hasZone = /(Z|[+-]\d{2}:?\d{2})$/.test(dateString);
+  return new Date(hasZone ? dateString : `${dateString}Z`);
+}
+
+// "just now", "5m ago", "3h ago", "2d ago"; falls back to the full date after a week.
+export function formatRelativeDate(dateString) {
+  const date = parseDate(dateString);
+  const seconds = Math.round((Date.now() - date.getTime()) / 1000);
+
+  if (Number.isNaN(seconds)) return formatDate(dateString);
+  if (seconds < 60) return "just now";
+
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes}m ago`;
+
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}d ago`;
+
+  return formatDate(dateString);
+}

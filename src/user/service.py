@@ -2,7 +2,7 @@ from collections.abc import Sequence
 from datetime import datetime, UTC, timedelta
 
 from PIL import UnidentifiedImageError
-from aiohttp import ClientError
+from botocore.exceptions import ClientError
 from fastapi import HTTPException, status, UploadFile
 from pydantic import EmailStr
 from sqlalchemy import select, func, delete as sql_delete
@@ -55,7 +55,7 @@ async def create_user(user:UserCreate, db_session) -> User:
     password = await hash_password(user.password)
     new_user = User(
         username = user.username,
-        email = user.email,
+        email = user.email.lower(),
         password_hashed = password
     )
 
@@ -65,17 +65,6 @@ async def create_user(user:UserCreate, db_session) -> User:
     await db_session.refresh(new_user, attribute_names=["articles"])
 
     return new_user
-
-
-"""
-def get_user(id, db, func):
-    def wrapper(*args, **kwargs):
-        a = query(id, db)
-        if a:
-            return func(*args, **kwargs)
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
-    return wrapper    
-"""
 
 
 async def get_user(user_id: int, db_session) -> User:
@@ -122,6 +111,7 @@ async def get_user_articles(
     count_result = await db_session.execute(
         select(func.count())
         .select_from(Article)
+        .where(Article.user_id == user_id)
     )
     total = count_result.scalar() or 0
 

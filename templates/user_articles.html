@@ -1,112 +1,44 @@
 {% extends "layout.html" %}
+{% from "_components.html" import article_card with context %}
 {% block content %}
-    <h1 class="mb-4">Articles by {{ user.username }}</h1>
+    <section class="content-section profile-card" aria-label="Profile">
+        <!-- Decorative cover: users have no cover image field yet -->
+        <div class="profile-card__cover" aria-hidden="true"></div>
+        <div class="profile-card__body">
+            <img class="profile-card__avatar"
+                 src="{{ user.image_path }}"
+                 alt="{{ user.username }}'s profile picture"
+                 width="96"
+                 height="96">
+            <h1 class="profile-card__name">@{{ user.username }}</h1>
+        </div>
+    </section>
     <div id="articlesContainer">
         {% for article in articles %}
-            <article class="content-section py-3 px-4 mb-4">
-                <div class="d-flex align-items-start gap-4">
-                    <img class="rounded-circle article-img flex-shrink-0"
-                         src="{{ article.author.image_path }}"
-                         alt="{{ article.author.username }}'s profile picture"
-                         width="64"
-                         height="64"
-                         loading="lazy">
-                    <div class="flex-grow-1">
-                        <div class="article-metadata mb-2">
-                            <a class="me-2"
-                               href="{{ url_for('user_articles', user_id=article.author.id) }}">{{ article.author.username }}</a>
-                            <small class="text-body-secondary">{{ article.date_posted.strftime("%B %d, %Y") }}</small>
-                        </div>
-                        <h2>
-                            <a class="article-title"
-                               href="{{ url_for('article_page', article_id=article.id) }}">{{ article.title }}</a>
-                        </h2>
-                        <p class="article-content">{{ article.content }}</p>
-                    </div>
-                </div>
-            </article>
+            {{ article_card(article) }}
         {% else %}
-            <p class="text-body-secondary">No articles by this user yet.</p>
+            <p class="empty-state">No articles by this user yet.</p>
         {% endfor %}
     </div>
     {% if has_more %}
-        <div class="text-center mb-4">
+        <div class="load-more">
             <button type="button" class="btn btn-outline-primary" id="loadMoreBtn">Load More Articles</button>
         </div>
     {% endif %}
 {% endblock content %}
 {% block scripts %}
     <script type="module">
-  import { escapeHtml, formatDate } from '/static/js/utils.js';
+  import { initLoadMore } from '/static/js/feed.js';
 
   const userId = {{ user.id }};
-  let currentOffset = {{ limit }};
-  const limit = {{ limit }};
-  let hasMore = {{ 'true' if has_more else 'false' }};
 
-  const articlesContainer = document.getElementById('articlesContainer');
-  const loadMoreBtn = document.getElementById('loadMoreBtn');
-
-  function createArticleHTML(article) {
-    return `
-      <article class="content-section py-3 px-4 mb-4">
-        <div class="d-flex align-items-start gap-4">
-          <img class="rounded-circle article-img flex-shrink-0" src="${escapeHtml(article.author.image_path)}" alt="${escapeHtml(article.author.username)}'s profile picture" width="64" height="64" loading="lazy">
-          <div class="flex-grow-1">
-            <div class="article-metadata mb-2">
-              <a class="me-2" href="/users/${article.author.id}/articles">${escapeHtml(article.author.username)}</a>
-              <small class="text-body-secondary">${formatDate(article.date_posted)}</small>
-            </div>
-            <h2>
-              <a class="article-title" href="/articles/${article.id}">${escapeHtml(article.title)}</a>
-            </h2>
-            <p class="article-content">${escapeHtml(article.content)}</p>
-          </div>
-        </div>
-      </article>
-    `;
-  }
-
-  async function loadMoreArticles() {
-    loadMoreBtn.disabled = true;
-    loadMoreBtn.textContent = 'Loading...';
-
-    let errorOccurred = false;
-
-    try {
-      const response = await fetch(`/api/users/${userId}/articles?skip=${currentOffset}&limit=${limit}`);
-
-      if (!response.ok) {
-        throw new Error('Failed to fetch articles');
-      }
-
-      const data = await response.json();
-
-      for (const article of data.articles) {
-        articlesContainer.insertAdjacentHTML('beforeend', createArticleHTML(article));
-      }
-
-      currentOffset += data.articles.length;
-      hasMore = data.has_more;
-
-      if (!hasMore) {
-        loadMoreBtn.classList.add('d-none');
-      }
-    } catch (error) {
-      errorOccurred = true;
-      console.error('Error loading articles:', error);
-      loadMoreBtn.textContent = 'Error - Click to Retry';
-      loadMoreBtn.disabled = false;
-    } finally {
-      if (!errorOccurred && hasMore) {
-        loadMoreBtn.disabled = false;
-        loadMoreBtn.textContent = 'Load More Articles';
-      }
-    }
-  }
-
-  if (loadMoreBtn) {
-    loadMoreBtn.addEventListener('click', loadMoreArticles);
-  }
+  initLoadMore({
+    container: document.getElementById('articlesContainer'),
+    button: document.getElementById('loadMoreBtn'),
+    endpoint: `/api/users/${userId}/articles`,
+    limit: {{ limit }},
+    offset: {{ limit }},
+    hasMore: {{ 'true' if has_more else 'false' }},
+  });
     </script>
 {% endblock scripts %}

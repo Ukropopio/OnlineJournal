@@ -52,11 +52,7 @@ async def get_articles(
         limit: Annotated[int, Query(ge=1, le=100)] = settings.articles_per_page,
 ):
 
-    articles = await article_service.get_articles(skip=skip, limit=limit, db_session=db_session)
-    if not articles:
-        raise ArticleNotFoundException
-
-    return articles
+    return await article_service.get_articles(skip=skip, limit=limit, db_session=db_session)
 
 
 @router.get("/{article_id}",
@@ -84,7 +80,7 @@ async def get_article(article_id: int, db_session: DbSession):
 )
 async def update_post_full(
         article_id: int,
-        new_article: ArticleUpdate,
+        new_article: ArticleCreate,
         curr_user: CurrentUser,
         db_session: DbSession
 ):
@@ -145,7 +141,11 @@ async def update_post_partial(
             status_code = status.HTTP_204_NO_CONTENT,
             description="Delete article",
 )
-async def delete_article(article_id: int, curr_user: CurrentUser, db_session: DbSession):
+async def delete_article(
+        article_id: int,
+        curr_user: CurrentUser,
+        db_session: DbSession
+):
     article = await article_service.get_article(article_id, db_session)
     if not article:
         raise ArticleNotFoundException

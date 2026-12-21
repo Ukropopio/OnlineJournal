@@ -1,23 +1,22 @@
 {% extends "layout.html" %}
 {% block content %}
-    <div class="content-section py-3 px-4 mb-4">
-        <h2 class="mb-4">Account Settings</h2>
+    <div class="content-section settings-card">
+        <h1 class="settings-card__title">Account Settings</h1>
         <!-- Profile Info Section -->
-        <div class="d-flex align-items-center mb-4">
+        <div class="settings-profile">
             <img id="profileImage"
-                 class="rounded-circle me-3"
                  src="/static/profile_pics/default.jpg"
                  alt="Profile picture"
-                 width="100"
-                 height="100">
+                 width="80"
+                 height="80">
             <div>
-                <h5 id="displayUsername" class="mb-0"></h5>
-                <p id="displayEmail" class="text-body-secondary mb-0"></p>
+                <h2 id="displayUsername" class="settings-profile__name"></h2>
+                <p id="displayEmail" class="settings-profile__email text-body-secondary"></p>
             </div>
         </div>
         <!-- Update Profile Form -->
-        <div class="mb-4">
-            <h5>Update Profile</h5>
+        <section class="settings-section" aria-labelledby="updateProfileTitle">
+            <h2 id="updateProfileTitle" class="settings-section__title">Update Profile</h2>
             <form id="updateProfileForm">
                 <div class="mb-3">
                     <label for="username" class="form-label">Username</label>
@@ -35,11 +34,10 @@
                 </div>
                 <button type="submit" class="btn btn-primary">Update Profile</button>
             </form>
-        </div>
-        <hr>
+        </section>
         <!-- Profile Picture Section -->
-        <div class="mb-4">
-            <h5>Profile Picture</h5>
+        <section class="settings-section" aria-labelledby="pictureTitle">
+            <h2 id="pictureTitle" class="settings-section__title">Profile Picture</h2>
             <!-- Preview container -->
             <div class="mb-3">
                 <img id="imagePreview"
@@ -49,19 +47,19 @@
                      height="150">
             </div>
             <!-- File input and upload button -->
-            <div class="d-flex gap-2 align-items-start">
+            <div class="d-flex flex-wrap gap-2 align-items-start">
                 <input type="file"
                        class="form-control file-input-sm"
                        id="pictureInput"
-                       accept="image/*">
+                       accept="image/*"
+                       aria-label="Choose a profile picture">
                 <button type="button" class="btn btn-primary" id="uploadPictureBtn" disabled>Upload</button>
             </div>
-            <small class="text-body-secondary">Maximum file size: 5MB. Supported formats: JPEG, PNG, GIF, WebP.</small>
-        </div>
-        <hr>
+            <small class="d-block mt-2 text-body-secondary">Maximum file size: 5MB. Supported formats: JPEG, PNG, GIF, WebP.</small>
+        </section>
         <!-- Change Password Section -->
-        <div class="mb-4">
-            <h5>Change Password</h5>
+        <section class="settings-section" aria-labelledby="passwordTitle">
+            <h2 id="passwordTitle" class="settings-section__title">Change Password</h2>
             <form id="changePasswordForm">
                 <div class="mb-3">
                     <label for="currentPassword" class="form-label">Current Password</label>
@@ -92,16 +90,15 @@
                 </div>
                 <button type="submit" class="btn btn-primary" id="changePasswordBtn">Change Password</button>
             </form>
-        </div>
-        <hr>
+        </section>
         <!-- Logout Button -->
-        <div class="mb-4">
+        <section class="settings-section" aria-label="Log out">
             <button type="button" class="btn btn-light" id="logoutBtn">Logout</button>
-        </div>
-        <hr>
+        </section>
         <!-- Danger Zone -->
-        <div class="mb-4">
-            <h5 class="text-danger">Danger Zone</h5>
+        <section class="settings-section settings-section--danger"
+                 aria-labelledby="dangerTitle">
+            <h2 id="dangerTitle" class="settings-section__title">Danger Zone</h2>
             <p class="text-body-secondary">
                 Once you delete your account, there is no going back. All your posts will also be deleted.
             </p>
@@ -109,7 +106,7 @@
                     class="btn btn-outline-danger"
                     data-bs-toggle="modal"
                     data-bs-target="#deleteAccountModal">Delete Account</button>
-        </div>
+        </section>
     </div>
     <!-- Delete Account Confirmation Modal -->
     <div class="modal fade"

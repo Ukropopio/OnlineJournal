@@ -1,16 +1,20 @@
+import json
 import logging
+import time
+from typing import Annotated
 
 from fastapi import (
     APIRouter,
     HTTPException,
     status,
     UploadFile,
-    BackgroundTasks
+    BackgroundTasks,
+    Query,
 )
 from sqlalchemy import delete as sql_delete
 
 from src.article.router import UserNotFoundException
-from src.article.schemas import ArticleResponse
+from src.article.schemas import PaginatedArticleResponse
 from src.auth import service as auth_service
 from src.auth.service import CurrentUser
 from src.config import settings
@@ -120,27 +124,25 @@ async def get_user(user_id: int, db_session: DbSession):
 
 @router.get(
     "/{user_id}/articles",
-    response_model=list[ArticleResponse],
+    response_model=PaginatedArticleResponse,
     status_code=status.HTTP_200_OK,
 )
-async def get_user_articles(user_id: int, db_session: DbSession):
+async def get_user_articles(
+    user_id: int,
+    db_session: DbSession,
+    skip: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1, le=100)] = settings.articles_per_page,
+):
     user = await user_service.get_user(user_id=user_id, db_session=db_session)
     if not user:
         raise UserNotFoundException
 
-    articles = await user_service.get_user_articles(
-        skip=0,
-        limit=settings.articles_per_page,
+    return await user_service.get_user_articles(
+        skip=skip,
+        limit=limit,
         user_id=user_id,
         db_session=db_session,
     )
-    if not articles:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="User has no articles",
-        )
-
-    return articles
 
 
 @router.patch(
@@ -235,8 +237,7 @@ async def delete_user_picture(
             detail="Not authorized to delete this user's picture",
         )
 
-    updated_user = await delete_user_picture(
-        user_id=user_id,
+    updated_user = await user_service.delete_user_picture(
         current_user=current_user,
         db_session=db_session
     )
