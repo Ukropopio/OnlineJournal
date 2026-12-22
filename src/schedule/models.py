@@ -1,6 +1,6 @@
 from datetime import time
 
-from sqlalchemy import String, Text, DateTime, ForeignKey, Time, CheckConstraint
+from sqlalchemy import CheckConstraint, ForeignKey, String, Time
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.database import Base
@@ -16,8 +16,7 @@ class ScheduledWeek(Base):
     year: Mapped[int]
 
     lessons: Mapped[list["ScheduledLesson"]] = relationship(
-        back_populates="scheduled_week",
-        cascade="all, delete-orphan"
+        back_populates="scheduled_week", cascade="all, delete-orphan"
     )
 
 

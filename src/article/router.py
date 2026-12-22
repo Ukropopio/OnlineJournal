@@ -36,7 +36,9 @@ router = APIRouter()
     description="Create article",
 )
 async def create_article(
-    article: ArticleCreate, curr_user: CurrentUser, db_session: DbSession
+    article: ArticleCreate,
+    curr_user: CurrentUser,
+    db_session: DbSession,
 ):
     article = await article_service.create_article(
         article=article,

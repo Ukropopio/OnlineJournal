@@ -1,4 +1,5 @@
 import asyncio
+import selectors
 from logging.config import fileConfig
 
 from sqlalchemy import pool
@@ -6,6 +7,7 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 import src.article.models
+import src.schedule.models
 import src.user.models  # noqa: F401
 from alembic import context
 from src.config import settings
@@ -83,10 +85,11 @@ async def run_async_migrations() -> None:
     await connectable.dispose()
 
 
-def run_migrations_online() -> None:
-    """Run migrations in 'online' mode."""
-
-    asyncio.run(run_async_migrations())
+def run_migrations_online():
+    asyncio.run(
+        run_async_migrations(),
+        loop_factory=lambda: asyncio.SelectorEventLoop(selectors.SelectSelector()),
+    )
 
 
 if context.is_offline_mode():
