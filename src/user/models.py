@@ -48,6 +48,11 @@ class User(Base):
         back_populates="user",
         cascade="all, delete-orphan",
     )
+    role: Mapped[str] = mapped_column(
+        String(200),
+        nullable=False,
+        default="student",
+    )
 
     @property
     def image_path(self) -> str:
