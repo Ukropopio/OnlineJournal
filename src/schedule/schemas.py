@@ -1,4 +1,3 @@
-from typing import Annotated
 from datetime import time
 
 from pydantic import BaseModel, ConfigDict, Field
