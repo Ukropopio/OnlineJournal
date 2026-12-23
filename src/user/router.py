@@ -18,7 +18,7 @@ from src.auth.service import CurrentUser
 from src.config import settings
 from src.database import DbSession
 from src.user import service as user_service
-from src.user.models import PasswordResetToken
+from src.user.models import PasswordResetToken, User
 from src.user.schemas import (
     ChangePasswordRequest,
     ForgotPasswordRequest,

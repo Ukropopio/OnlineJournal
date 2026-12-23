@@ -21,6 +21,7 @@ from src.config import settings
 from src.database import DbSession, engine
 from src.user import service as user_service
 from src.user.router import router as user_router
+from src.schedule.router import router as schedule_router
 
 
 @asynccontextmanager
@@ -201,6 +202,7 @@ async def validation_exc_handler(request: Request, exception: RequestValidationE
 app.include_router(article_router, prefix="/api/articles", tags=["articles"])
 app.include_router(user_router, prefix="/api/users", tags=["users"])
 app.include_router(auth_router, prefix="/api/auth", tags=["authorization"])
+app.include_router(schedule_router, prefix="/api/schedule", tags=["schedule"])
 
 if __name__ == "__main__":
     if sys.platform == "win32":
