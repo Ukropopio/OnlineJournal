@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.auth.service import get_current_user
 from src.database import get_db
 from src.schedule import service as schedule_service
+from src.schedule.models import ScheduledLesson, ScheduledWeek
 from src.schedule.schemas import (
     ScheduledLessonCreate,
     ScheduledLessonResponse,
@@ -22,7 +23,6 @@ CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
 def _value_error_to_http(exc: ValueError) -> HTTPException:
-    """Translate service validation errors into appropriate HTTP responses."""
     detail = str(exc)
     lowered_detail = detail.lower()
 
@@ -32,7 +32,7 @@ def _value_error_to_http(exc: ValueError) -> HTTPException:
             detail=detail,
         )
 
-    if "overlap" in lowered_detail:
+    if "overlap" in lowered_detail or "already exists" in lowered_detail:
         return HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=detail,
@@ -60,7 +60,7 @@ async def create_scheduled_week(
     week: ScheduledWeekCreate,
     curr_user: CurrentUser,
     db_session: DbSession,
-):
+) -> ScheduledWeek:
     try:
         return await schedule_service.create_scheduled_week(
             week=week,
@@ -69,6 +69,8 @@ async def create_scheduled_week(
         )
     except PermissionError as exc:
         raise _permission_error_to_http(exc) from exc
+    except ValueError as exc:
+        raise _value_error_to_http(exc) from exc
 
 
 @router.get("/weeks", response_model=list[ScheduledWeekResponse])
@@ -90,7 +92,7 @@ async def get_scheduled_week(
     week_id: int,
     curr_user: CurrentUser,
     db_session: DbSession,
-) -> ScheduledWeekResponse:
+) -> ScheduledWeek:
     week = await schedule_service.get_scheduled_week(
         week_id=week_id,
         db_session=db_session,
@@ -142,7 +144,7 @@ async def create_lesson(
     lesson: ScheduledLessonCreate,
     curr_user: CurrentUser,
     db_session: DbSession,
-) -> ScheduledLessonResponse:
+) -> ScheduledLesson:
     try:
         return await schedule_service.create_lesson(
             lesson=lesson,
@@ -176,7 +178,7 @@ async def get_scheduled_lesson(
     lesson_id: int,
     curr_user: CurrentUser,
     db_session: DbSession,
-) -> ScheduledLessonResponse:
+) -> ScheduledLesson:
     lesson = await schedule_service.get_scheduled_lesson(
         lesson_id=lesson_id,
         db_session=db_session,
@@ -197,7 +199,7 @@ async def partial_update_lesson(
     lesson_data: ScheduledLessonUpdate,
     curr_user: CurrentUser,
     db_session: DbSession,
-) -> ScheduledLessonResponse:
+) -> ScheduledLesson:
     lesson = await schedule_service.get_scheduled_lesson(
         lesson_id=lesson_id,
         db_session=db_session,
