@@ -1,4 +1,4 @@
-from datetime import time
+from datetime import time, date
 
 from sqlalchemy import CheckConstraint, ForeignKey, String, Time
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -11,12 +11,21 @@ class ScheduledWeek(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
 
-    week_number: Mapped[int]
+    week_date: Mapped[date] = mapped_column(
+        default=lambda: date.today().fromordinal(
+            date.today().toordinal() - date.today().weekday()
+        ),
+        unique=True,
+        index=True,
+    )
 
-    year: Mapped[int]
+    year: Mapped[int] = mapped_column(
+        default=lambda: date.today().year,
+    )
 
     lessons: Mapped[list["ScheduledLesson"]] = relationship(
-        back_populates="scheduled_week", cascade="all, delete-orphan"
+        back_populates="scheduled_week",
+        cascade="all, delete-orphan",
     )
 
 
