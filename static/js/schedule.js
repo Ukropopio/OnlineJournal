@@ -39,8 +39,8 @@ function drawLessons(lessons) {
       .map(
         (item) => `
       <div class="calendar__lesson">
-        <span class="schedule-time">${item.start} – ${item.end}</span>
-        ${escapeHtml(item.subject)}
+        <span class="calendar__subject">${escapeHtml(item.subject)}</span>
+        <span class="calendar__time">${item.start} – ${item.end}</span>
       </div>`,
       )
       .join("");
