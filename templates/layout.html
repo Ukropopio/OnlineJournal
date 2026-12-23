@@ -129,7 +129,11 @@
                                href="{{ url_for('home') }}"
                                {% if current_path in ('/', '/articles') %}aria-current="page"{% endif %}>{{ icon('feed') }} <span>Feed</span></a>
                         </li>
-                        <!-- add schedule navbar-->
+                        <li>
+                            <a class="side-nav__link {% if current_path == '/schedule' %}is-active{% endif %}"
+                               href="{{ url_for('schedule_page') }}"
+                               {% if current_path == '/schedule' %}aria-current="page"{% endif %}>{{ icon('schedule') }} <span>Schedule</span></a>
+                        </li>
                     </ul>
                 </nav>
             {% endblock sidebar_nav %}
@@ -141,7 +145,7 @@
                 <aside class="app-aside content-section schedule-card" aria-labelledby="todayScheduleTitle">
                     <h2 id="todayScheduleTitle" class="schedule-card__title">Today's schedule</h2>
                     <ul id="todaySchedule" class="schedule-list"></ul>
-                    <p id="todayScheduleNote" class="schedule-card__note">Sample entries. Saving a schedule isn't available yet.</p>
+                    <p id="todayScheduleNote" class="schedule-card__note">Loading…</p>
                 </aside>
             {% endblock sidebar_aside %}
         </div>
@@ -299,7 +303,7 @@
 
             updateAuthUI();
         </script>
-        <!-- Today's schedule card (frontend preview data only) -->
+        <!-- Today's schedule card (from /api/schedule) -->
         <script type="module" src="/static/js/schedule-panel.js"></script>
         <!-- Create Post Form Handler -->
         <script type="module">

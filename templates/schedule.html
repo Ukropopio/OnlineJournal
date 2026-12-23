@@ -20,8 +20,8 @@
             <table class="calendar__table" id="calendarGrid">
                 <thead>
                     <tr>
-                        {% for day in ('Mon', 'Tue', 'Wed', 'Thu', 'Fri') %}
-                            <th scope="col" data-day>
+                        {% for day in ('Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun') %}
+                            <th scope="col" data-day {% if loop.index > 5 %}hidden{% endif %}>
                                 <span class="calendar__dow">{{ day }}</span><span class="calendar__date"></span>
                             </th>
                         {% endfor %}
@@ -29,12 +29,12 @@
                 </thead>
                 <tbody>
                     <tr>
-                        {% for day in range(5) %}<td></td>{% endfor %}
+                        {% for day in range(7) %}<td data-day {% if day > 4 %}hidden{% endif %}></td>{% endfor %}
                     </tr>
                 </tbody>
             </table>
         </div>
-        <p class="calendar__note">Calendar preview. Events can't be added or saved yet.</p>
+        <p class="calendar__note" id="calendarStatus" role="status"></p>
     </section>
 {% endblock content %}
 {% block scripts %}

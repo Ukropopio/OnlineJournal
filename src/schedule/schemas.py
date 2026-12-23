@@ -15,6 +15,13 @@ class ScheduledWeekResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class SubjectResponse(BaseModel):
+    id: int
+    name: str
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class ScheduledLessonCreate(BaseModel):
     subject_id: int = Field(gt=0)
     scheduled_week_id: int = Field(gt=0)

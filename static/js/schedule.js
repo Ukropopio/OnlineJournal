@@ -1,20 +1,17 @@
-// UI-only weekly calendar for /schedule. Week navigation runs entirely in the browser:
-// nothing is loaded from or saved to the server (there is no schedule API yet).
+// Weekly calendar for /schedule, filled from /api/schedule.
+import { escapeHtml } from "./utils.js";
+import { getWeekLessons, SignedOutError, startOfWeek } from "./schedule-data.js";
+
 const MONTHS = ["jan.", "feb.", "mar.", "apr.", "may", "jun.", "jul.", "aug.", "sep.", "oct.", "nov.", "dec."];
-const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const rangeLabel = document.getElementById("calendarRange");
 const headerCells = document.querySelectorAll("#calendarGrid th[data-day]");
+const cells = document.querySelectorAll("#calendarGrid td[data-day]");
+const status = document.getElementById("calendarStatus");
 const prevBtn = document.getElementById("prevWeekBtn");
 const nextBtn = document.getElementById("nextWeekBtn");
-
-function startOfWeek(date) {
-  const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  const sinceMonday = (d.getDay() + 6) % 7;
-  d.setDate(d.getDate() - sinceMonday);
-  return d;
-}
 
 function addDays(date, days) {
   const d = new Date(date);
@@ -32,6 +29,48 @@ function formatShort(date) {
 
 let weekStart = startOfWeek(new Date());
 
+let latestRequest = 0;
+
+// Weekend columns appear only when they have lessons.
+function drawLessons(lessons) {
+  cells.forEach((cell, index) => {
+    const dayLessons = lessons.filter((lesson) => lesson.day === index + 1);
+    cell.innerHTML = dayLessons
+      .map(
+        (item) => `
+      <div class="calendar__lesson">
+        <span class="schedule-time">${item.start} – ${item.end}</span>
+        ${escapeHtml(item.subject)}
+      </div>`,
+      )
+      .join("");
+    const hide = index >= 5 && dayLessons.length === 0;
+    cell.hidden = hide;
+    headerCells[index].hidden = hide;
+  });
+}
+
+async function loadLessons() {
+  const request = ++latestRequest;
+  drawLessons([]);
+  status.textContent = "Loading…";
+
+  try {
+    const lessons = await getWeekLessons(weekStart);
+    if (request !== latestRequest) return; // another week was selected meanwhile
+    drawLessons(lessons);
+    status.textContent = lessons.length ? "" : "Nothing scheduled this week.";
+  } catch (error) {
+    if (request !== latestRequest) return;
+    if (error instanceof SignedOutError) {
+      status.innerHTML = '<a href="/login">Sign in</a> to see the schedule.';
+    } else {
+      console.error(error);
+      status.textContent = "Couldn't load the schedule.";
+    }
+  }
+}
+
 function render() {
   const weekEnd = addDays(weekStart, 6);
   rangeLabel.textContent = `${formatShort(weekStart)} - ${formatShort(weekEnd)}`;
@@ -43,6 +82,7 @@ function render() {
     cell.querySelector(".calendar__date").textContent = day.getDate();
     cell.classList.toggle("is-today", sameDay(day, today));
   });
+  loadLessons();
 }
 
 prevBtn.addEventListener("click", () => {

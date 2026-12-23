@@ -1,8 +1,5 @@
-// TEMPORARY FRONTEND FIXTURE — NOT DATABASE DATA.
-//
-// Preview entries copied from the design mockups (Home.jpg / Account.jpg) so the
-// "Today's schedule" card has something to show. There is no schedule backend yet
-// (src/schedule/* is empty). When a real API exists, replace this file's usage in
+
+// Replace this file's usage in
 // schedule-panel.js with a fetch; set the array to [] to show the empty state.
 export const TODAY_SCHEDULE_PREVIEW = [
   { start: "9:00", end: "10:30", subject: "Neural Networks" },
