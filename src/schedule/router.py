@@ -79,9 +79,9 @@ async def create_scheduled_week(
 async def get_scheduled_weeks(
     curr_user: CurrentUser,
     db_session: DbSession,
-    skip: int = Query(default=0, ge=0),
-    limit: int = Query(default=50, ge=1, le=100),
-    week_date: date | None = Query(default=None),
+    skip: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    week_date: Annotated[date | None, Query()] = None,
 ) -> list[ScheduledWeekResponse]:
     return await schedule_service.get_scheduled_weeks(
         skip=skip,

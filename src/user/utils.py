@@ -53,16 +53,16 @@ async def send_password_reset_email(to_email: str, username: str, token: str) ->
 
     plain_text = f"""Вечер в хату {username},
 
-You requested to reset your password. Click the link below to set a new password:
+    You requested to reset your password. Click the link below to set a new password:
 
-{reset_url}
+    {reset_url}
 
-If you didn't request this, you can safely ignore this email.
+    If you didn't request this, you can safely ignore this email.
 
-Best regards,
-The Korobka Team
+    Best regards,
+    The Korobka Team
     From Golozhopiki Entertainment© (all rights negligible)
-"""
+    """
 
     await send_email(
         to_email=to_email,
