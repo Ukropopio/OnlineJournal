@@ -1,24 +1,39 @@
-// Renders the "Today's schedule" sidebar card from the temporary frontend fixture.
+// Renders the "Today's schedule" sidebar card.
 import { escapeHtml } from "./utils.js";
-import { TODAY_SCHEDULE_PREVIEW } from "./schedule-fixture.js";
+import { getWeekLessons, SignedOutError, startOfWeek } from "./schedule-data.js";
 
 const list = document.getElementById("todaySchedule");
 const note = document.getElementById("todayScheduleNote");
 
-if (list) {
-  if (TODAY_SCHEDULE_PREVIEW.length === 0) {
-    list.insertAdjacentHTML(
-      "afterend",
-      '<p class="schedule-card__empty">Nothing scheduled for today.</p>',
-    );
-    note?.remove();
-  } else {
-    list.innerHTML = TODAY_SCHEDULE_PREVIEW.map(
-      (item) => `
+async function load() {
+  const today = new Date();
+  const isoDay = today.getDay() || 7;
+
+  try {
+    const week = await getWeekLessons(startOfWeek(today));
+    const lessons = week.filter((lesson) => lesson.day === isoDay);
+    if (lessons.length === 0) {
+      note.textContent = "Nothing scheduled for today.";
+      return;
+    }
+    list.innerHTML = lessons
+      .map(
+        (item) => `
       <li>
-        <span class="schedule-time">${escapeHtml(item.start)} – ${escapeHtml(item.end)}</span>
+        <span class="schedule-time">${item.start} – ${item.end}</span>
         <a class="schedule-subject" href="/schedule">${escapeHtml(item.subject)}</a>
       </li>`,
-    ).join("");
+      )
+      .join("");
+    note.remove();
+  } catch (error) {
+    if (error instanceof SignedOutError) {
+      note.innerHTML = '<a href="/login">Sign in</a> to see the schedule.';
+    } else {
+      console.error(error);
+      note.textContent = "Couldn't load the schedule.";
+    }
   }
 }
+
+if (list) load();

@@ -11,6 +11,7 @@ from src.schedule.schemas import (
     ScheduledLessonUpdate,
     ScheduledWeekCreate,
     ScheduledWeekResponse,
+    SubjectResponse,
 )
 from src.user.models import User
 
@@ -104,13 +105,14 @@ async def get_scheduled_weeks(
     skip: int,
     limit: int,
     db_session: AsyncSession,
+    week_date: date | None = None,
 ) -> list[ScheduledWeekResponse]:
-    result = await db_session.execute(
-        select(ScheduledWeek)
-        .order_by(ScheduledWeek.week_date.desc())
-        .offset(skip)
-        .limit(limit)
-    )
+    statement = select(ScheduledWeek).order_by(ScheduledWeek.week_date.desc())
+
+    if week_date is not None:
+        statement = statement.where(ScheduledWeek.week_date == _week_start(week_date))
+
+    result = await db_session.execute(statement.offset(skip).limit(limit))
     weeks = result.scalars().all()
 
     return [ScheduledWeekResponse.model_validate(week) for week in weeks]
@@ -259,3 +261,9 @@ async def delete_scheduled_week(
     await db_session.commit()
 
     return True
+
+
+async def get_subjects(db_session: AsyncSession) -> list[SubjectResponse]:
+    result = await db_session.execute(select(Subject).order_by(Subject.name))
+
+    return [SubjectResponse.model_validate(item) for item in result.scalars().all()]

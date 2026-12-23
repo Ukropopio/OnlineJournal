@@ -1,3 +1,4 @@
+from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
@@ -13,6 +14,7 @@ from src.schedule.schemas import (
     ScheduledLessonUpdate,
     ScheduledWeekCreate,
     ScheduledWeekResponse,
+    SubjectResponse,
 )
 from src.user.models import User
 
@@ -79,12 +81,22 @@ async def get_scheduled_weeks(
     db_session: DbSession,
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=50, ge=1, le=100),
+    week_date: date | None = Query(default=None),
 ) -> list[ScheduledWeekResponse]:
     return await schedule_service.get_scheduled_weeks(
         skip=skip,
         limit=limit,
         db_session=db_session,
+        week_date=week_date,
     )
+
+
+@router.get("/subjects", response_model=list[SubjectResponse])
+async def get_subjects(
+    curr_user: CurrentUser,
+    db_session: DbSession,
+) -> list[SubjectResponse]:
+    return await schedule_service.get_subjects(db_session=db_session)
 
 
 @router.get("/weeks/{week_id}", response_model=ScheduledWeekResponse)
