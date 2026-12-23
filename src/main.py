@@ -83,6 +83,15 @@ async def article_page(
     )
 
 
+@app.get("/schedule", include_in_schema=False, name="schedule_page")
+async def schedule_page(request: Request):
+    return templates.TemplateResponse(
+        request,
+        "schedule.html",
+        {"title": "Schedule"},
+    )
+
+
 @app.get("/login", include_in_schema=False)
 async def login_page(request: Request):
     return templates.TemplateResponse(
