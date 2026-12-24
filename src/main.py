@@ -72,7 +72,7 @@ async def article_page(
     db_session: DbSession,
 ):
     article = await article_service.get_article(
-        article_id=article_id, db_session=db_session
+        article_id=article_id, db_session=db_session, count_view=True
     )
     if not article:
         raise ArticleNotFoundException
