@@ -90,7 +90,9 @@ async def get_comments(
     article_id: int, skip: int, limit: int, db_session
 ) -> PaginatedCommentResponse:
     count_result = await db_session.execute(
-        select(func.count()).select_from(Comment).where(Comment.article_id == article_id)
+        select(func.count())
+        .select_from(Comment)
+        .where(Comment.article_id == article_id)
     )
     total = count_result.scalar() or 0
 
@@ -117,10 +119,7 @@ async def get_comments(
 
 
 async def get_comment(comment_id: int, db_session) -> Comment | None:
-    result = await (db_session.execute
-                    (select(Comment)
-                     .where(Comment.id == comment_id))
-                    )
+    result = await db_session.execute(select(Comment).where(Comment.id == comment_id))
 
     comment = result.scalars().first()
     return comment
@@ -139,5 +138,3 @@ async def create_comment(
     await db_session.commit()
     await db_session.refresh(new_comment, attribute_names=["author"])
     return new_comment
-
-

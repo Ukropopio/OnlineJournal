@@ -57,23 +57,13 @@ class Article(Base):
 class Comment(Base):
     __tablename__ = "comments"
 
-    id: Mapped[int] = mapped_column(
-        Integer,
-        primary_key=True,
-        index=True
-    )
-    author_id: Mapped[int] = mapped_column(
-        ForeignKey("users.id"),
-        nullable=False
-    )
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    author_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
     date_posted: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=lambda: datetime.now(UTC),
     )
-    article_id: Mapped[int] = mapped_column(
-        ForeignKey("articles.id"),
-        nullable=False
-    )
+    article_id: Mapped[int] = mapped_column(ForeignKey("articles.id"), nullable=False)
     content: Mapped[str] = mapped_column(
         String(200),
         nullable=False,

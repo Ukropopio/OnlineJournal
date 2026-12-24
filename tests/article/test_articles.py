@@ -31,7 +31,7 @@ async def article_url(client: AsyncClient, author) -> str:
 
 
 async def add_comment(
-    client: AsyncClient, article_url: str, headers: dict, content: str= "Nice"
+    client: AsyncClient, article_url: str, headers: dict, content: str = "Nice"
 ) -> int:
     response = await client.post(
         f"{article_url}/comments", json={"content": content}, headers=headers
@@ -215,7 +215,6 @@ async def test_get_posts_with_pagination(client: AsyncClient):
     assert len(data["articles"]) == 2
     assert data["skip"] == 2
     assert data["limit"] == 2
-
 
 
 @pytest.mark.anyio
