@@ -4,8 +4,8 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy import update
 
-from src.article.models import Article
 from src.article import service as article_service
+from src.article.models import Article
 from src.article.schemas import (
     ArticleCreate,
     ArticleResponse,
@@ -194,9 +194,7 @@ async def like_article(article_id: int, db_session: DbSession):
         raise ArticleNotFoundException
 
     await db_session.execute(
-        update(Article)
-        .where(Article.id == article_id)
-        .values(likes=Article.likes + 1)
+        update(Article).where(Article.id == article_id).values(likes=Article.likes + 1)
     )
     await db_session.commit()
 

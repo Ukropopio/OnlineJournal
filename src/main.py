@@ -60,6 +60,7 @@ async def add_security_headers(request: Request, call_next):
 
     return response
 
+
 @app.get("/health", status_code=status.HTTP_200_OK)
 def health():
     return {"status": "healthy"}

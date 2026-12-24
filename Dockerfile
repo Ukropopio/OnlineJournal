@@ -17,18 +17,18 @@ RUN uv sync --locked --no-dev
 
 FROM python:3.14.4-slim-bookworm
 
-WORKDIR /app
+WORKDIR /opt/app
 
 # Run as non-root user for security
-RUN useradd -m appuser && chown -R appuser:appuser /app
+RUN useradd -m appuser && chown -R appuser:appuser /opt/app
 USER appuser
 
 # Copy app and dependencies from builder stage
-COPY --from=builder --chown=appuser:appuser /app /app
+COPY --from=builder --chown=appuser:appuser /opt/app /opt/app
 
 ENV PATH="/opt/app/.venv/bin:$PATH"
 ENV PYTHONUNBUFFERED=1
 ENV PORT=8080
 
 # exec replaces shell so fastapi receives SIGTERM for clean shutdown
-CMD ["/bin/sh", "-c", "exec fastapi run --host 0.0.0.0 --port \"$PORT\" --proxy-headers --forwarded-allow-ips '*'"]
+CMD ["/bin/sh", "-c", "exec fastapi run src/main.py --host 0.0.0.0 --port \"$PORT\" --proxy-headers --forwarded-allow-ips '*'"]
