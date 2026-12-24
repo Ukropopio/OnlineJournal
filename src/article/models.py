@@ -42,4 +42,41 @@ class Article(Base):
         default=0,
         server_default="0",
     )
+    views: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        server_default="0",
+    )
+    comments: Mapped[list[Comment]] = relationship(
+        back_populates="article",
+        cascade="all, delete-orphan",
+    )
     author: Mapped[User] = relationship(back_populates="articles")
+
+
+class Comment(Base):
+    __tablename__ = "comments"
+
+    id: Mapped[int] = mapped_column(
+        Integer,
+        primary_key=True,
+        index=True
+    )
+    author_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id"),
+        nullable=False
+    )
+    date_posted: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+    )
+    article_id: Mapped[int] = mapped_column(
+        ForeignKey("articles.id"),
+        nullable=False
+    )
+    content: Mapped[str] = mapped_column(
+        String(200),
+        nullable=False,
+    )
+    article: Mapped[Article] = relationship(back_populates="comments")
+    author: Mapped[User] = relationship(back_populates="user_comments")

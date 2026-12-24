@@ -1,13 +1,16 @@
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import selectinload
 
 from src.article import models
-from src.article.models import Article
+from src.article.models import Article, Comment
 from src.article.schemas import (
     ArticleCreate,
     ArticleResponse,
     ArticleUpdate,
+    CommentCreate,
+    CommentResponse,
     PaginatedArticleResponse,
+    PaginatedCommentResponse,
 )
 from src.user.models import User
 
@@ -52,7 +55,15 @@ async def get_articles(skip: int, limit: int, db_session) -> PaginatedArticleRes
     )
 
 
-async def get_article(article_id: int, db_session) -> Article:
+async def get_article(article_id: int, db_session, count_view: bool = False) -> Article:
+    if count_view:
+        await db_session.execute(
+            update(Article)
+            .where(Article.id == article_id)
+            .values(views=Article.views + 1)
+        )
+        await db_session.commit()
+
     result = await db_session.execute(
         select(Article)
         .options(selectinload(Article.author))
@@ -73,3 +84,60 @@ async def partial_update_article(
     await db_session.refresh(og_article, attribute_names=["author"])
 
     return og_article
+
+
+async def get_comments(
+    article_id: int, skip: int, limit: int, db_session
+) -> PaginatedCommentResponse:
+    count_result = await db_session.execute(
+        select(func.count()).select_from(Comment).where(Comment.article_id == article_id)
+    )
+    total = count_result.scalar() or 0
+
+    result = await db_session.execute(
+        select(Comment)
+        .options(selectinload(Comment.author))
+        .where(Comment.article_id == article_id)
+        .order_by(Comment.date_posted.desc())
+        .offset(skip)
+        .limit(limit),
+    )
+
+    comments = result.scalars().all()
+
+    has_more = skip + len(comments) < total
+
+    return PaginatedCommentResponse(
+        comments=[CommentResponse.model_validate(comment) for comment in comments],
+        total=total,
+        skip=skip,
+        limit=limit,
+        has_more=has_more,
+    )
+
+
+async def get_comment(comment_id: int, db_session) -> Comment | None:
+    result = await (db_session.execute
+                    (select(Comment)
+                     .where(Comment.id == comment_id))
+                    )
+
+    comment = result.scalars().first()
+    return comment
+
+
+async def create_comment(
+    article_id: int, comment: CommentCreate, curr_user: User, db_session
+) -> Comment:
+    new_comment = Comment(
+        content=comment.content,
+        article_id=article_id,
+        author_id=curr_user.id,
+    )
+
+    db_session.add(new_comment)
+    await db_session.commit()
+    await db_session.refresh(new_comment, attribute_names=["author"])
+    return new_comment
+
+

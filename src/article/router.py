@@ -8,7 +8,10 @@ from src.article.schemas import (
     ArticleCreate,
     ArticleResponse,
     ArticleUpdate,
+    CommentCreate,
+    CommentResponse,
     PaginatedArticleResponse,
+    PaginatedCommentResponse,
 )
 from src.auth.service import CurrentUser
 from src.config import settings
@@ -24,6 +27,11 @@ UserNotFoundException = HTTPException(
 ArticleNotFoundException = HTTPException(
     status_code=status.HTTP_404_NOT_FOUND, detail="Article not found"
 )
+
+CommentNotFoundException = HTTPException(
+    status_code=status.HTTP_404_NOT_FOUND, detail="Comment not found"
+)
+
 
 
 router = APIRouter()
@@ -73,7 +81,9 @@ async def get_articles(
 )
 async def get_article(article_id: int, db_session: DbSession):
     article = await article_service.get_article(
-        article_id=article_id, db_session=db_session
+        article_id=article_id,
+        db_session=db_session,
+        count_view=True,
     )
     if not article:
         raise ArticleNotFoundException
@@ -165,4 +175,80 @@ async def delete_article(
         )
 
     await db_session.delete(article)
+    await db_session.commit()
+
+
+@router.get(
+    "/{article_id}/comments",
+    response_model=PaginatedCommentResponse,
+    description="Get article comments",
+    status_code=status.HTTP_200_OK,
+)
+async def get_comments(
+    article_id: int,
+    db_session: DbSession,
+    skip: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1, le=100)] = settings.comments_per_page,
+):
+    article = await article_service.get_article(
+        article_id=article_id, db_session=db_session
+    )
+    if not article:
+        raise ArticleNotFoundException
+
+    return await article_service.get_comments(
+        article_id=article_id, skip=skip, limit=limit, db_session=db_session
+    )
+
+
+@router.post(
+    "/{article_id}/comments",
+    response_model=CommentResponse,
+    status_code=status.HTTP_201_CREATED,
+    description="Create comment",
+)
+async def create_comment(
+    article_id: int,
+    comment: CommentCreate,
+    curr_user: CurrentUser,
+    db_session: DbSession,
+):
+    article = await article_service.get_article(
+        article_id=article_id, db_session=db_session
+    )
+    if not article:
+        raise ArticleNotFoundException
+
+    return await article_service.create_comment(
+        article_id=article_id,
+        comment=comment,
+        curr_user=curr_user,
+        db_session=db_session,
+    )
+
+
+@router.delete(
+    "/{article_id}/comments/{comment_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    description="Delete comment",
+)
+async def delete_comment(
+    article_id: int,
+    comment_id: int,
+    curr_user: CurrentUser,
+    db_session: DbSession,
+):
+    comment = await article_service.get_comment(
+        comment_id=comment_id, db_session=db_session
+    )
+    if not comment or comment.article_id != article_id:
+        raise CommentNotFoundException
+
+    if comment.author_id != curr_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authorized to delete the comment",
+        )
+
+    await db_session.delete(comment)
     await db_session.commit()

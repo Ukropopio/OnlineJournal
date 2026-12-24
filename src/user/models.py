@@ -10,7 +10,7 @@ from src.config import settings
 from src.database import Base
 
 if TYPE_CHECKING:
-    from src.article.models import Article
+    from src.article.models import Article, Comment
 
 
 class User(Base):
@@ -43,6 +43,10 @@ class User(Base):
     articles: Mapped[list[Article]] = relationship(
         back_populates="author",
         cascade="all, delete-orphan",
+    )
+    user_comments: Mapped[list[Comment]] = relationship(
+        back_populates="author",
+        passive_deletes=True,
     )
     reset_tokens: Mapped[list[PasswordResetToken]] = relationship(
         back_populates="user",

@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     s3_endpoint_url: str | None = None
 
     articles_per_page: int = 10
+    comments_per_page: int = 10
 
 
 settings = Settings()
