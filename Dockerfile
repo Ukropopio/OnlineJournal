@@ -6,9 +6,10 @@ COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
 
 COPY pyproject.toml uv.lock ./
 
-RUN uv sync --frozen --no-dev
+RUN uv sync --frozen --no-install-project --no-dev
 
 COPY . .
+RUN uv sync --locked --no-dev
 
 ENV PATH="/opt/app/.venv/bin:$PATH"
 
