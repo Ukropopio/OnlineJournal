@@ -42,6 +42,11 @@ class Article(Base):
         default=0,
         server_default="0",
     )
+    dislikes: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        server_default="0",
+    )
     views: Mapped[int] = mapped_column(
         Integer,
         default=0,

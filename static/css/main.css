@@ -312,24 +312,22 @@ a:hover {
 
 /* 6. Post cards ------------------------------------------------------------ */
 .post-card {
-  margin-bottom: 1.25rem;
-  padding: 1rem 1.25rem 1.1rem;
+  margin-bottom: 1.5rem;
+  padding: 1.25rem 1.25rem 0.75rem;
   background: var(--color-bg-content);
-  border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
 }
 
 .post-card__head {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.35rem;
 }
 
 .post-card__avatar {
   display: block;
-  width: var(--avatar-sm);
-  height: var(--avatar-sm);
+  width: 2.125rem;
+  height: 2.125rem;
   border-radius: 50%;
   object-fit: cover;
   background: var(--color-bg-subtle);
@@ -345,7 +343,7 @@ a:hover {
 }
 
 .post-card__author {
-  font-weight: 600;
+  font-size: 0.875rem;
   color: var(--color-text-primary);
   overflow-wrap: anywhere;
 }
@@ -355,13 +353,13 @@ a:hover {
 }
 
 .post-card__time {
-  font-size: 0.8rem;
+  font-size: 0.7rem;
   color: var(--color-text-muted);
 }
 
 .post-card__title {
-  margin: 0.85rem 0 0.25rem;
-  font-size: 1.1rem;
+  margin: 0.75rem 0 0.2rem;
+  font-size: 0.95rem;
   font-weight: 600;
   line-height: 1.35;
   overflow-wrap: anywhere;
@@ -377,6 +375,7 @@ a:hover {
 
 .post-card__text {
   margin: 0;
+  font-size: 0.85rem;
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
@@ -412,6 +411,47 @@ a:hover {
 .icon-btn.show {
   background: var(--color-bg-subtle);
   color: var(--color-text-primary);
+}
+
+/* Post look from the Home mockup */
+.post-card__head > .dropdown {
+  align-self: flex-start;
+  margin-right: -0.5rem;
+}
+
+.post-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.75rem;
+  margin-top: 0.6rem;
+}
+
+.post-stats__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 1.75rem;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+a.post-stats__item:hover {
+  color: var(--color-accent);
+}
+
+button.post-stats__item {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+button.post-stats__item:hover {
+  color: var(--color-accent);
+}
+
+#comments {
+  scroll-margin-top: calc(var(--header-h) + 1rem);
 }
 
 .empty-state {

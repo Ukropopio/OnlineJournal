@@ -27,6 +27,8 @@ class ArticleResponse(ArticleBase):
     user_id: int
     date_posted: datetime
     views: int
+    likes: int
+    dislikes: int
     author: UserPublic
 
 

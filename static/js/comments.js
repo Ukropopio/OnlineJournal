@@ -16,7 +16,7 @@ function createCommentHTML(comment, currentUser) {
   const author = comment.author;
   const userUrl = `/users/${author.id}/articles`;
   const deleteButton =
-    currentUser && currentUser.id === comment.user_id
+    currentUser && currentUser.id === comment.author_id
       ? `<button type="button" class="btn btn-sm btn-outline-danger" data-delete-comment="${comment.id}">Delete</button>`
       : "";
 
@@ -88,6 +88,8 @@ export async function initComments({ articleId }) {
         );
       }
 
+      const count = document.querySelector(`[data-comment-count="${articleId}"]`);
+      if (count) count.textContent = data.total;
       offset = skip + data.comments.length;
       empty.classList.toggle("d-none", data.total > 0);
       loadMoreButton.classList.toggle("d-none", !data.has_more);

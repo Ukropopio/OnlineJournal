@@ -25,8 +25,27 @@
         <path d="m12 19-7-7 7-7" /><path d="M19 12H5" />
     {%- elif name == 'arrow-right' -%}
         <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
+    {%- elif name == 'heart' -%}
+        <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+    {%- elif name == 'heart-off' -%}
+        <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" /><path d="m3 3 18 18" />
+    {%- elif name == 'eye' -%}
+        <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" />
+    {%- elif name == 'comment' -%}
+        <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
     {%- endif -%}
 </svg>
+{%- endmacro %}
+
+{#- Stats row under a post. Like/dislike clicks are handled in
+    static/js/feed.js. The comment count is filled in by static/js/feed.js. -#}
+{% macro post_stats(article) -%}
+<div class="post-stats">
+    <button type="button" class="post-stats__item" data-react="likes" data-article="{{ article.id }}" aria-label="Like">{{ icon('heart', 18) }} <span>{{ article.likes }}</span></button>
+    <button type="button" class="post-stats__item" data-react="dislikes" data-article="{{ article.id }}" aria-label="Dislike">{{ icon('heart-off', 18) }} <span>{{ article.dislikes }}</span></button>
+    <span class="post-stats__item" title="Views">{{ icon('eye', 18) }} <span>{{ article.views }}</span><span class="visually-hidden"> views</span></span>
+    <a class="post-stats__item" href="{{ url_for('article_page', article_id=article.id).path }}#comments" title="Comments">{{ icon('comment', 18) }} <span data-comment-count="{{ article.id }}"></span><span class="visually-hidden"> comments</span></a>
+</div>
 {%- endmacro %}
 
 {#- A post card. Keep this structure identical to createArticleCardHTML() in
@@ -74,5 +93,6 @@
         <a href="{{ url_for('article_page', article_id=article.id).path }}">{{ article.title }}</a>
     </h2>
     <p class="post-card__text">{{ article.content }}</p>
+    {{ post_stats(article) }}
 </article>
 {%- endmacro %}
