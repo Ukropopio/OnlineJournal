@@ -28,4 +28,9 @@ dependencies = [
 dev = [
     "moto[s3]>=5.1.22",
     "pytest>=9.1.1",
+    "pytest-cov>=7.1.0",
 ]
+
+[tool.coverage.run]
+source = ["src"]
+concurrency = ["greenlet", "thread"]
