@@ -41,7 +41,7 @@ InvalidResetTokenException = HTTPException(
 async def create_user(user: UserCreate, db_session) -> User:
     """Creates a new user"""
     name_query = await db_session.execute(
-        select(User).where(User.username.ilike(user.username)),
+        select(User).where(func.lower(User.username) == user.username.lower()),
     )
     existing_name = name_query.scalars().first()
 
@@ -49,7 +49,7 @@ async def create_user(user: UserCreate, db_session) -> User:
         raise NameTakenException
 
     email_query = await db_session.execute(
-        select(User).where(User.email.ilike(user.email))
+        select(User).where(func.lower(User.email) == user.email.lower())
     )
     existing_email = email_query.scalars().first()
 
@@ -81,7 +81,7 @@ async def get_by_email(user_email: EmailStr, db_session):
     """Look up user by email (case-insensitive)"""
     # Note: OAuth2PasswordRequestForm uses "username" field, but we treat it as email
     result = await db_session.execute(
-        select(User).where(User.email.ilike(user_email)),
+        select(User).where(func.lower(User.email) == user_email.lower()),
     )
     user = result.scalars().first()
     return user
@@ -131,7 +131,7 @@ async def update_user(user: User, user_update: UserUpdate, db_session) -> User:
     """Updates user with given data"""
     if user_update.username is not None and user_update.username != user.username:
         name_query = await db_session.execute(
-            select(User).where(User.username.ilike(user_update.username))
+            select(User).where(func.lower(User.username) == user_update.username.lower())
         )
         existing_name = name_query.scalars().first()
 
@@ -141,7 +141,7 @@ async def update_user(user: User, user_update: UserUpdate, db_session) -> User:
     if user_update.email is not None and user_update.email != user.email:
         result = await db_session.execute(
             select(User).where(
-                User.email.ilike(user_update.email),
+                func.lower(User.email) == user_update.email.lower(),
             ),
         )
         existing_email = result.scalars().first()
