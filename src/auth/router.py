@@ -23,7 +23,7 @@ async def login_for_access_token(
         db_session=db_session,
     )
 
-    if not user or not auth_service.verify_password(
+    if not user or not await auth_service.verify_password(
         plain_password=form_data.password,
         hashed_password=user.password_hashed,
     ):

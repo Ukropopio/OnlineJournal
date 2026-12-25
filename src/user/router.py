@@ -90,7 +90,7 @@ async def change_password(
     current_user: CurrentUser,
     db: DbSession,
 ):
-    if not auth_service.verify_password(
+    if not await auth_service.verify_password(
         password_data.current_password, current_user.password_hashed
     ):
         raise HTTPException(
