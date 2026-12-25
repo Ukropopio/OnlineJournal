@@ -31,7 +31,9 @@ async def hash_password(password: str) -> str:
 
 
 async def verify_password(plain_password: str, hashed_password: str) -> bool:
-    return await asyncio.to_thread(password_hash.verify,plain_password, hashed_password)
+    return await asyncio.to_thread(
+        password_hash.verify, plain_password, hashed_password
+    )
 
 
 def generate_reset_token() -> str:

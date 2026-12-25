@@ -51,7 +51,7 @@ async def send_password_reset_email(to_email: str, username: str, token: str) ->
     template = templates.env.get_template("email/password_reset.html")
     html_content = template.render(reset_url=reset_url, username=username)
 
-    plain_text = f"""Вечер в хату {username},
+    plain_text = f"""Welcome {username},
 
     You requested to reset your password. Click the link below to set a new password:
 
@@ -61,7 +61,7 @@ async def send_password_reset_email(to_email: str, username: str, token: str) ->
 
     Best regards,
     The Korobka Team
-    From Golozhopiki Entertainment© (all rights negligible)
+    From Korobka Entertainment© (all rights negligible)
     """
 
     await send_email(

@@ -3,7 +3,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import selectinload
 
 from src.article import models
-from src.article.models import Article, Comment, ArticleVote
+from src.article.models import Article, ArticleVote, Comment
 from src.article.schemas import (
     ArticleCreate,
     ArticleResponse,

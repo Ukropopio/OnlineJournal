@@ -2,10 +2,8 @@ import logging
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, status
-from sqlalchemy import update
 
 from src.article import service as article_service
-from src.article.models import Article
 from src.article.schemas import (
     ArticleCreate,
     ArticleResponse,
@@ -177,52 +175,6 @@ async def delete_article(
 
     await db_session.delete(article)
     await db_session.commit()
-
-
-@router.get(
-    "/{article_id}/likes",
-    response_model=ArticleResponse,
-    description="Like article",
-    status_code=status.HTTP_200_OK,
-)
-async def like_article(article_id: int, db_session: DbSession):
-    article = await article_service.get_article(
-        article_id=article_id,
-        db_session=db_session,
-    )
-    if not article:
-        raise ArticleNotFoundException
-
-    await db_session.execute(
-        update(Article).where(Article.id == article_id).values(likes=Article.likes + 1)
-    )
-    await db_session.commit()
-
-    return article
-
-
-@router.get(
-    "/{article_id}/dislikes",
-    response_model=ArticleResponse,
-    description="Dislike article",
-    status_code=status.HTTP_200_OK,
-)
-async def dislike_article(article_id: int, db_session: DbSession):
-    article = await article_service.get_article(
-        article_id=article_id,
-        db_session=db_session,
-    )
-    if not article:
-        raise ArticleNotFoundException
-
-    await db_session.execute(
-        update(Article)
-        .where(Article.id == article_id)
-        .values(dislikes=Article.dislikes + 1)
-    )
-    await db_session.commit()
-
-    return article
 
 
 @router.get(
