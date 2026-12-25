@@ -19,6 +19,15 @@ services:
       retries: 10
 
   korobka:
-    image: korobka:latest
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres_db:5432/${POSTGRES_DB}
+    command: sh -c "alembic upgrade head && exec fastapi run src/main.py --host 0.0.0.0 --port 8080"
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres_db:
+        condition: service_healthy
 volumes:
   postgres_data:

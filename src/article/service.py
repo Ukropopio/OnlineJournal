@@ -1,8 +1,9 @@
 from sqlalchemy import func, select, update
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import selectinload
 
 from src.article import models
-from src.article.models import Article, Comment
+from src.article.models import Article, Comment, ArticleVote
 from src.article.schemas import (
     ArticleCreate,
     ArticleResponse,
@@ -138,3 +139,44 @@ async def create_comment(
     await db_session.commit()
     await db_session.refresh(new_comment, attribute_names=["author"])
     return new_comment
+
+
+async def set_vote(article_id: int, user_id: int, value: int, db_session):
+    found = await db_session.scalar(
+        select(Article.id).where(Article.id == article_id).with_for_update()
+    )
+    if found is None:
+        return None
+
+    await db_session.execute(
+        insert(ArticleVote)
+        .values(user_id=user_id, article_id=article_id, value=value)
+        .on_conflict_do_update(
+            index_elements=[ArticleVote.user_id, ArticleVote.article_id],
+            set_={"value": value},
+        )
+    )
+
+    def count(vote: int):
+        return (
+            select(func.count())
+            .select_from(ArticleVote)
+            .where(ArticleVote.article_id == article_id, ArticleVote.value == vote)
+            .scalar_subquery()
+        )
+
+    await db_session.execute(
+        update(Article)
+        .where(Article.id == article_id)
+        .values(likes=count(1), dislikes=count(-1))
+        .execution_options(synchronize_session=False)
+    )
+    await db_session.commit()
+
+    result = await db_session.execute(
+        select(Article)
+        .options(selectinload(Article.author))
+        .where(Article.id == article_id)
+        .execution_options(populate_existing=True)
+    )
+    return result.scalars().one()

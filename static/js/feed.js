@@ -111,22 +111,36 @@ function initCopyLink() {
     }, 1500);
   });
 }
+import { getToken } from "./auth.js";
 
-// Likes and dislikes: GET /api/articles/{id}/likes|dislikes adds one.
 export function initReactions() {
   document.addEventListener("click", async (event) => {
     const button = event.target.closest("[data-react]");
     if (!button) return;
 
+    const token = getToken();
+    if (!token) {
+      window.location.href = "/login";
+      return;
+    }
+
     const { react, article } = button.dataset;
     button.disabled = true;
     try {
       const response = await fetch(`/api/articles/${article}/${react}`, {
-        cache: "no-store",
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
       });
+      if (response.status === 401) {
+        window.location.href = "/login";
+        return;
+      }
       if (!response.ok) throw new Error("Reaction failed");
       const data = await response.json();
-      button.querySelector("span").textContent = data[react] ?? "";
+      for (const key of ["likes", "dislikes"]) {
+        const counter = button.parentElement.querySelector(`[data-react="${key}"] span`);
+        counter.textContent = data[key];
+      }
     } catch (error) {
       console.error("Error sending reaction:", error);
     } finally {

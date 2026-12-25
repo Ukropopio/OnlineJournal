@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, SmallInteger
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.database import Base
@@ -29,7 +29,7 @@ class Article(Base):
         nullable=False,
     )
     user_id: Mapped[int] = mapped_column(
-        ForeignKey("users.id"),
+        ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
@@ -56,7 +56,9 @@ class Article(Base):
         back_populates="article",
         cascade="all, delete-orphan",
     )
-    author: Mapped[User] = relationship(back_populates="articles")
+    author: Mapped[User] = relationship(
+        back_populates="articles",
+    )
 
 
 class Comment(Base):
@@ -75,3 +77,15 @@ class Comment(Base):
     )
     article: Mapped[Article] = relationship(back_populates="comments")
     author: Mapped[User] = relationship(back_populates="user_comments")
+
+
+class ArticleVote(Base):
+    __tablename__ = "article_votes"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    article_id: Mapped[int] = mapped_column(
+        ForeignKey("articles.id", ondelete="CASCADE"), primary_key=True
+    )
+    value: Mapped[int] = mapped_column(SmallInteger, nullable=False)

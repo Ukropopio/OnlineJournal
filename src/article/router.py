@@ -299,3 +299,22 @@ async def delete_comment(
 
     await db_session.delete(comment)
     await db_session.commit()
+
+
+async def _vote(article_id: int, user_id: int, value: int, db_session):
+    article = await article_service.set_vote(article_id, user_id, value, db_session)
+    if not article:
+        raise ArticleNotFoundException
+    return article
+
+
+@router.post("/{article_id}/likes", response_model=ArticleResponse)
+async def like_article(article_id: int, curr_user: CurrentUser, db_session: DbSession):
+    return await _vote(article_id, curr_user.id, 1, db_session)
+
+
+@router.post("/{article_id}/dislikes", response_model=ArticleResponse)
+async def dislike_article(
+    article_id: int, curr_user: CurrentUser, db_session: DbSession
+):
+    return await _vote(article_id, curr_user.id, -1, db_session)
