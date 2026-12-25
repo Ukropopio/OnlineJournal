@@ -183,7 +183,7 @@ async def update_user(
 @router.delete(
     "/{user_id}",
     status_code=status.HTTP_204_NO_CONTENT,
-    description="Get user by id",
+    description="Delete user by id",
 )
 async def delete_user(user_id: int, curr_user: CurrentUser, db_session: DbSession):
     if user_id != curr_user.id:
